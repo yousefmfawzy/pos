@@ -2,6 +2,8 @@ from pathlib import Path
 import os
 from django.conf import settings
 from datetime import timedelta
+import dj_database_url
+
 # from rest_framework.permissions import (
 #     IsAuthenticatedOrReadOnly,
 #     AllowAny,
@@ -12,6 +14,10 @@ from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+# Environment detection
+ENVIRONMENT = os.environ.get('ENVIRONMENT', 'development')
 
 
 # Quick-start development settings - unsuitable for production
@@ -78,9 +84,17 @@ ROOT_URLCONF = "backend.urls_ten"
 PUBLIC_SCHEMA_URLCONF = "backend.urls"
 SHOW_PUPLIC_IF_NO_TENANT_FOUND = True
 
-CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:8000",
-]
+
+# CORS configuration based on environment
+if ENVIRONMENT == 'production':
+    CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') if os.environ.get('CORS_ALLOWED_ORIGINS') else []
+    CORS_ALLOW_ALL_ORIGINS = False
+else:
+    CORS_ALLOWED_ORIGINS = [
+    "http://127.0.0.1:8000",]
+    CORS_ALLOW_ALL_ORIGINS = False
+
+
 CORS_ORIGIN_WHITELIST = [
     'http://localhost:5173',
     'http://127.0.0.1:8000',
@@ -121,17 +135,30 @@ WSGI_APPLICATION = "backend.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        
-        'ENGINE': 'django_tenants.postgresql_backend',
-        'NAME': 'pos',
-        'USER': 'postgres',
-        'PASSWORD': '123',
-        'HOST': 'localhost',
-        'PORT': '5432',
+# Database configuration based on environment
+if ENVIRONMENT == 'production':
+    # Production database configuration
+    DATABASES = {
+        'default': dj_database_url.parse(
+            os.environ.get('DATABASE_URL', 'postgresql://user:password@localhost:5432/pos'),
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
     }
-}
+    # Override the database engine for django-tenants
+    DATABASES['default']['ENGINE'] = 'django_tenants.postgresql_backend'
+else:
+       # Development database configuration
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django_tenants.postgresql_backend',
+            'NAME': os.environ.get('DB_NAME', 'pos'),
+            'USER': os.environ.get('DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', '123'),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
+    }
 
 
 AUTH_USER_MODEL = "custom_auth.SaasUser"
@@ -159,20 +186,16 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://docs.djangoproject.com/en/5.0/topics/i18n/
 
 LANGUAGE_CODE = "en-us"
-
 TIME_ZONE = "UTC"
-
 USE_I18N = True
-
 USE_L10N = True
-
 USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = os.environ.get('STATIC_URL', 'static/')
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 
@@ -183,7 +206,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
-MEDIA_URL = "/media/"
+MEDIA_URL = os.environ.get('MEDIA_URL', "/media/")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
