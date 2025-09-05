@@ -31,6 +31,8 @@ services:
     value: backend.settings
   - key: PORT
     value: "8080"
+  - key: PYTHON_VERSION  # Add this
+    value: "3.11.9"      # Add this
 
 databases:
 - name: pos-db
