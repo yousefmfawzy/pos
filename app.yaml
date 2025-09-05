@@ -5,12 +5,12 @@ services:
   github:
     repo: https://github.com/yousefmfawzy/pos.git
     branch: main
-  run_command: ./start.sh
+  run_command: python manage.py migrate_schemas --shared && python manage.py migrate_schemas && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
   environment_slug: python
   instance_count: 1
   instance_size_slug: basic-xxs
   http_port: 8080
-  build_command: pip install -r requirements.txt && python manage.py collectstatic --noinput && chmod +x start.sh
+  build_command: pip install -r requirements.txt && python manage.py collectstatic --noinput && chmod +x start.sh && ls -la start.sh
   routes:
   - path: /
   envs:
