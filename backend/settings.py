@@ -92,17 +92,18 @@ if ENVIRONMENT == 'production':
     CORS_ALLOW_ALL_ORIGINS = False
 else:
     CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:8000",]
-    CORS_ALLOW_ALL_ORIGINS = False
-
-
-CORS_ORIGIN_WHITELIST = [
     'http://localhost:5173',
     'http://127.0.0.1:8000',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5173',]
+    CORS_ALLOW_ALL_ORIGINS = True
+
+
+# CORS_ORIGIN_WHITELIST = [
+#     'http://localhost:5173',
+#     'http://127.0.0.1:8000',
+#     'http://127.0.0.1:5173',
    
-]
+# ]
 CORS_ALLOW_METHODS = (
     "DELETE",
     "GET",
@@ -111,7 +112,6 @@ CORS_ALLOW_METHODS = (
     "POST",
     "PUT",
 )
-CORS_ALLOW_ALL_ORIGINS = True
 CSRF_USE_SESSIONS = False
 
 TEMPLATES = [
@@ -135,7 +135,6 @@ WSGI_APPLICATION = "backend.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
-
 # Database configuration based on environment
 if ENVIRONMENT == 'production':
     # Production database configuration
@@ -148,6 +147,10 @@ if ENVIRONMENT == 'production':
     }
     # Override the database engine for django-tenants
     DATABASES['default']['ENGINE'] = 'django_tenants.postgresql_backend'
+    # Add SSL configuration for DigitalOcean
+    DATABASES['default']['OPTIONS'] = {
+        'sslmode': 'require',
+    }
 else:
        # Development database configuration
     DATABASES = {
@@ -199,9 +202,13 @@ USE_TZ = True
 STATIC_URL = os.environ.get('STATIC_URL', 'static/')
 # STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
-
 # Directory where collected static files will be placed for deployment
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
+
+# WhiteNoise configuration for production
+if ENVIRONMENT == 'production':
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

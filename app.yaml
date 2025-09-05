@@ -34,9 +34,9 @@ services:
   - key: PYTHON_VERSION  # Add this
     value: "3.11.9"      # Add this
 
-databases:
-- name: pos-db
-  engine: PG
-  version: "15"
-  size: db-s-dev-database
-  num_nodes: 1
+# databases:
+# - name: pos-db
+#   engine: PG
+#   version: "15"
+#   size: db-s-dev-database
+#   num_nodes: 1
