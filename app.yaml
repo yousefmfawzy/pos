@@ -5,7 +5,6 @@ services:
   github:
     repo: https://github.com/yousefmfawzy/pos.git
     branch: main
-  run_command: python manage.py migrate_schemas --shared && python manage.py migrate_schemas && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
   environment_slug: python
   instance_count: 1
   instance_size_slug: basic-xxs
