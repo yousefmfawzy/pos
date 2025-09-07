@@ -1,21 +1,28 @@
 #!/bin/bash
 
-# Set error handling
-set -e
+# Strict mode for error handling
+set -eu
+set -o pipefail
 
-# Debug information
-echo "Starting POS application..."
-echo "Current directory: $(pwd)"
-echo "Python version: $(python --version)"
-echo "PORT: $PORT"
+echo "🚀 Starting WhatsApp Sales Chat Backend..."
 
-# Run migrations
-echo "Running shared migrations..."
-python manage.py migrate_schemas --shared
+# Run database migrations (idempotent)
+echo "📊 Running database migrations..."
+python manage.py migrate --noinput
 
-echo "Running tenant migrations..."
-python manage.py migrate_schemas
+# Collect static files (tolerate missing static files)
+echo "📁 Collecting static files..."
+python manage.py collectstatic --noinput || true
 
-# Start the application
-echo "Starting Gunicorn server on port $PORT..."
-exec gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+# Get port from environment or default to 8080
+PORT=${PORT:-8080}
+echo "🌐 Starting server on port $PORT..."
+
+# Check if ASGI application exists and start appropriate server
+if [ -f "core/asgi.py" ]; then
+    echo "⚡ Starting ASGI server (Daphne) with WebSocket support..."
+    exec daphne -b 0.0.0.0 -p "${PORT:-8080}" core.asgi:application
+else
+    echo "🔧 Starting WSGI server (Gunicorn)..."
+    exec gunicorn -b 0.0.0.0:"${PORT:-8080}" core.wsgi:application
+fi
