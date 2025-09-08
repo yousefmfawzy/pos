@@ -24,13 +24,17 @@ from rest_framework_simplejwt.views import (
 )
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 
+def home_view(request):
+    return JsonResponse({"message": "POS API is running", "status": "success"})
 
 
 urlpatterns = [
     path("admin/", admin.site.urls),
 
     path('', include('app.urls')),
+    path("", home_view, name="home"),
     path('api/', include('custom_auth.urls')),
     path('ten/', include('tenants.urls')),
 
