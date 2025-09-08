@@ -4,7 +4,7 @@
 set -eu
 set -o pipefail
 
-echo "🚀 Starting WhatsApp Sales Chat Backend..."
+echo "🚀 Starting pos Backend..."
 
 # Run database migrations (idempotent)
 echo "📊 Running database migrations..."

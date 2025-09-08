@@ -3,6 +3,7 @@ import os
 from django.conf import settings
 from datetime import timedelta
 import dj_database_url
+from dotenv import load_dotenv
 
 # from rest_framework.permissions import (
 #     IsAuthenticatedOrReadOnly,
@@ -15,20 +16,27 @@ import dj_database_url
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
-# Environment detection
-ENVIRONMENT = os.environ.get('ENVIRONMENT', 'development')
+# Load environment variables
+# Check if we're in production (look for .env file)
+if os.path.exists(os.path.join(BASE_DIR, '.env')):
+    # Production environment
+    load_dotenv(os.path.join(BASE_DIR, '.env'))
+    ENVIRONMENT = 'production'
+else:
+    # Development environment - load .env.local
+    load_dotenv(os.path.join(BASE_DIR, '.env.local'))
+    ENVIRONMENT = 'development'
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!"
+SECRET_KEY = os.environ.get('SECRET_KEY', "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-ALLOWED_HOSTS = []
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
 
 # Application definition
 TENANT_APPS =[
@@ -147,18 +155,18 @@ if ENVIRONMENT == 'production':
     }
     # Override the database engine for django-tenants
     DATABASES['default']['ENGINE'] = 'django_tenants.postgresql_backend'
-    # Add SSL configuration for DigitalOcean
+    # Add SSL configuration for production
     DATABASES['default']['OPTIONS'] = {
         'sslmode': 'require',
     }
 else:
-       # Development database configuration
+    # Development database configuration
     DATABASES = {
         'default': {
             'ENGINE': 'django_tenants.postgresql_backend',
             'NAME': os.environ.get('DB_NAME', 'pos'),
             'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', '123'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
         }

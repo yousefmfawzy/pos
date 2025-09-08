@@ -1,36 +1,89 @@
 name: pos-backend
+region: fra
 services:
-- name: web
-  source_dir: /
-  github:
-    repo: https://github.com/yousefmfawzy/pos.git
-    branch: main
-  environment_slug: python
-  instance_count: 1
-  instance_size_slug: basic-xxs
-  http_port: 8080
-  build_command: pip install -r requirements.txt && python manage.py collectstatic --noinput
-  routes:
-  - path: /
-  envs:
-  - key: ENVIRONMENT
-    value: "production"
-  - key: DEBUG
-    value: "True"
-  - key: ALLOWED_HOSTS
-    value: "*"
-  - key: DATABASE_URL
-    value: "postgresql://doadmin:AVNS_NSTgTqS7796mdNJ-kdI@db-postgresql-nyc3-79033-do-user-21809701-0.k.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
-  - key: CORS_ALLOWED_ORIGINS
-    value: "http://localhost:3000,http://localhost:5173"
-  - key: MEDIA_URL
-    value: "/media/"
-  - key: STATIC_URL
-    value: "/static/"
-  - key: DJANGO_SETTINGS_MODULE
-    value: backend.settings
-  - key: PORT
-    value: "8080"
+  # Django Backend Service
+  - name: pos
+    source_dir: /
+      github:
+        repo: https://github.com/yousefmfawzy/pos.git
+        branch: main
+      environment_slug: python
+      http_port: 8080
+      dockerfile_path: Dockerfile
+      deploy_on_push: false
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    internal_ports:
+      - 8080
+  
+    envs:
+      - key: ENVIRONMENT
+        value: "production"
+      - key: DEBUG
+        value: "True"
+      - key: ALLOWED_HOSTS
+        value: "*"
+      - key: DATABASE_URL
+        value: "postgresql://doadmin:AVNS_NSTgTqS7796mdNJ-kdI@db-postgresql-nyc3-79033-do-user-21809701-0.k.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "http://localhost:3000,http://localhost:5173"
+      - key: MEDIA_URL
+        value: "/media/"
+      - key: STATIC_URL
+        value: "/static/"
+      - key: DJANGO_SETTINGS_MODULE
+        value: backend.settings
+      - key: PORT
+        value: "8080"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# services:
+# - name: web
+#   source_dir: /
+#   github:
+#     repo: https://github.com/yousefmfawzy/pos.git
+#     branch: main
+#   environment_slug: python
+#   instance_count: 1
+#   instance_size_slug: basic-xxs
+#   http_port: 8080
+#   build_command: pip install -r requirements.txt && python manage.py collectstatic --noinput
+#   routes:
+#   - path: /
+#   envs:
+#   - key: ENVIRONMENT
+#     value: "production"
+#   - key: DEBUG
+#     value: "True"
+#   - key: ALLOWED_HOSTS
+#     value: "*"
+#   - key: DATABASE_URL
+#     value: "postgresql://doadmin:AVNS_NSTgTqS7796mdNJ-kdI@db-postgresql-nyc3-79033-do-user-21809701-0.k.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
+#   - key: CORS_ALLOWED_ORIGINS
+#     value: "http://localhost:3000,http://localhost:5173"
+#   - key: MEDIA_URL
+#     value: "/media/"
+#   - key: STATIC_URL
+#     value: "/static/"
+#   - key: DJANGO_SETTINGS_MODULE
+#     value: backend.settings
+#   - key: PORT
+#     value: "8080"
 
 # databases:
 # - name: pos-db
