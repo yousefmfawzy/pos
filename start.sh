@@ -19,10 +19,10 @@ PORT=${PORT:-8080}
 echo "🌐 Starting server on port $PORT..."
 
 # Check if ASGI application exists and start appropriate server
-if [ -f "core/asgi.py" ]; then
+if [ -f "backend/asgi.py" ]; then
     echo "⚡ Starting ASGI server (Daphne) with WebSocket support..."
-    exec daphne -b 0.0.0.0 -p "${PORT:-8080}" core.asgi:application
+    exec daphne -b 0.0.0.0 -p "${PORT:-8080}" backend.asgi:application
 else
     echo "🔧 Starting WSGI server (Gunicorn)..."
-    exec gunicorn -b 0.0.0.0:"${PORT:-8080}" core.wsgi:application
+    exec gunicorn -b 0.0.0.0:"${PORT:-8080}" backend.wsgi:application
 fi
