@@ -20,7 +20,7 @@ services:
       - key: ENVIRONMENT
         value: "production"
       - key: DEBUG
-        value: "False"
+        value: "True"
       - key: ALLOWED_HOSTS
         value: "*"
       - key: DATABASE_URL
