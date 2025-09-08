@@ -30,6 +30,13 @@ else:
     load_dotenv(os.path.join(BASE_DIR, '.env.local'))
     ENVIRONMENT = 'development'
 
+# Additional check: if we're in production but DATABASE_URL is not available during build,
+# temporarily fall back to development mode for build operations
+if ENVIRONMENT == 'production' and not os.environ.get('DATABASE_URL'):
+    # This might be during build phase where DATABASE_URL is not yet available
+    # We'll use a minimal database config for build operations
+    ENVIRONMENT = 'build'
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
@@ -165,6 +172,14 @@ if ENVIRONMENT == 'production':
     # Add SSL configuration for production
     DATABASES['default']['OPTIONS'] = {
         'sslmode': 'require',
+    }
+elif ENVIRONMENT == 'build':
+    # Build-time database configuration (minimal, for collectstatic, etc.)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
     }
 else:
     # Development database configuration
