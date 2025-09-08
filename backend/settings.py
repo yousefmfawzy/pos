@@ -22,7 +22,7 @@ if os.path.exists(os.path.join(BASE_DIR, '.env')):
     # Production environment
     load_dotenv(os.path.join(BASE_DIR, '.env'))
     ENVIRONMENT = 'production'
-elif os.environ.get('DATABASE_URL'):
+elif os.environ.get('DATABASE_URL') or os.environ.get('ENVIRONMENT') == 'production':
     # Production environment (Heroku/DigitalOcean style)
     ENVIRONMENT = 'production'
 else:
@@ -149,9 +149,13 @@ WSGI_APPLICATION = "backend.wsgi.application"
 # Database configuration based on environment
 if ENVIRONMENT == 'production':
     # Production database configuration
+    database_url = os.environ.get('DATABASE_URL')
+    if not database_url:
+        raise ValueError("DATABASE_URL environment variable is required in production")
+    
     DATABASES = {
         'default': dj_database_url.parse(
-            os.environ.get('DATABASE_URL'),
+            database_url,
             conn_max_age=600,
             conn_health_checks=True,
         )
