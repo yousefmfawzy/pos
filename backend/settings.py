@@ -22,8 +22,8 @@ if os.path.exists(os.path.join(BASE_DIR, '.env')):
     # Production environment
     load_dotenv(os.path.join(BASE_DIR, '.env'))
     ENVIRONMENT = 'production'
-elif os.environ.get('DATABASE_URL'):
-    # Production environment (Heroku/DigitalOcean style)
+elif os.environ.get('DATABASE_URL') and os.environ.get('DATABASE_URL').strip():
+    # Production environment (Heroku/DigitalOcean style) - check if DATABASE_URL is not empty
     ENVIRONMENT = 'production'
 else:
     # Development environment - load .env.local
@@ -149,9 +149,13 @@ WSGI_APPLICATION = "backend.wsgi.application"
 # Database configuration based on environment
 if ENVIRONMENT == 'production':
     # Production database configuration
+    database_url = os.environ.get('DATABASE_URL')
+    if not database_url or not database_url.strip():
+        raise ValueError("DATABASE_URL environment variable is required in production but is empty or not set")
+    
     DATABASES = {
         'default': dj_database_url.parse(
-            os.environ.get('DATABASE_URL'),
+            database_url,
             conn_max_age=600,
             conn_health_checks=True,
         )
