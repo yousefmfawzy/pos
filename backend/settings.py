@@ -17,10 +17,13 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables
-# Check if we're in production (look for .env file)
+# Check if we're in production (look for .env file or DATABASE_URL env var)
 if os.path.exists(os.path.join(BASE_DIR, '.env')):
     # Production environment
     load_dotenv(os.path.join(BASE_DIR, '.env'))
+    ENVIRONMENT = 'production'
+elif os.environ.get('DATABASE_URL'):
+    # Production environment (Heroku/DigitalOcean style)
     ENVIRONMENT = 'production'
 else:
     # Development environment - load .env.local
