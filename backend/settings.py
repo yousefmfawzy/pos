@@ -173,14 +173,7 @@ if ENVIRONMENT == 'production':
     DATABASES['default']['OPTIONS'] = {
         'sslmode': 'require',
     }
-elif ENVIRONMENT == 'build':
-    # Build-time database configuration (minimal, for collectstatic, etc.)
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
-        }
-    }
+
 else:
     # Development database configuration
     DATABASES = {
@@ -287,8 +280,11 @@ DATABASE_ROUTERS = (
     'django_tenants.routers.TenantSyncRouter',
 )
 
-
-
 TENANT_MODEL = 'tenants.Tenant'
 TENANT_DOMAIN_MODEL = 'tenants.Domain'
 
+DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+
+# Database connection settings for django-tenants
+DATABASE_CONNECTION_POOL_SIZE = 20
+DATABASE_CONNECTION_MAX_AGE = 0
