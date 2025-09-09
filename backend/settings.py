@@ -106,14 +106,13 @@ SHOW_PUPLIC_IF_NO_TENANT_FOUND = True
 
 # CORS configuration based on environment
 if ENVIRONMENT == 'production':
-    CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') if os.environ.get('CORS_ALLOWED_ORIGINS') else []
+    CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
     CORS_ALLOW_ALL_ORIGINS = False
 else:
     CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:8000',
-    'http://127.0.0.1:5173',
-    'https://pos-backend-mujwh.ondigitalocean.app',]
+    'http://127.0.0.1:5173',]
     CORS_ALLOW_ALL_ORIGINS = True
 
 
