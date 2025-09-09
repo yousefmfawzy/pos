@@ -108,13 +108,20 @@ SHOW_PUPLIC_IF_NO_TENANT_FOUND = True
 if ENVIRONMENT == 'production':
     CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
     CORS_ALLOW_ALL_ORIGINS = False
+    # CSRF trusted origins for production
+    CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if os.environ.get('CSRF_TRUSTED_ORIGINS') else []
 else:
     CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:8000',
     'http://127.0.0.1:5173',]
     CORS_ALLOW_ALL_ORIGINS = True
-
+    # CSRF trusted origins for development
+    CSRF_TRUSTED_ORIGINS = [
+        'http://localhost:5173',
+        'http://127.0.0.1:8000',
+        'http://127.0.0.1:5173',
+    ]
 
 # CORS_ORIGIN_WHITELIST = [
 #     'http://localhost:5173',
