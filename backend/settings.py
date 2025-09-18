@@ -46,7 +46,20 @@ SECRET_KEY = os.environ.get('SECRET_KEY', "django-insecure-x&-+4xjyn+j@#guk&)6^p
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
+
+# Base domain for tenant subdomains
+BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'detalls-sa.com')
+
+# Update ALLOWED_HOSTS to include your domain
+if ENVIRONMENT == 'production':
+    ALLOWED_HOSTS = [
+        'detalls-sa.com',
+        '*.detalls-sa.com',  # Wildcard for subdomains
+        'pos-backend-mujwh.ondigitalocean.app',  # Keep original for fallback
+    ]
+    ALLOWED_HOSTS.extend(os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else [])
+else:
+    ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
 
 # Application definition
 TENANT_APPS =[

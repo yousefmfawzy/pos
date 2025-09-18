@@ -4,9 +4,9 @@ services:
   # Django Backend Service
   - name: pos
     source_dir: /
-      github:
-        repo: https://github.com/yousefmfawzy/pos.git
-        branch: main
+    github:
+      repo: https://github.com/yousefmfawzy/pos.git
+      branch: main
       environment_slug: python
       http_port: 8080
       dockerfile_path: Dockerfile
@@ -19,13 +19,20 @@ services:
     build_command: pip install -r requirements.txt
     run_command: bash start-web.sh
   
+    # Add domain configuration for subdomain support
+    routes:
+      - domain: detalls-sa.com
+        path: /
+      - domain: "*.detalls-sa.com"  # Wildcard for subdomains
+        path: /
+  
     envs:
       - key: ENVIRONMENT
         value: "production"
       - key: DEBUG
         value: "True"
       - key: ALLOWED_HOSTS
-        value: "*"
+        value: "detalls-sa.com,*.detalls-sa.com,pos-backend-mujwh.ondigitalocean.app"
       - key: DATABASE_URL
         value: "postgresql://doadmin:AVNS_NSTgTqS7796mdNJ-kdI@db-postgresql-nyc3-79033-do-user-21809701-0.k.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
       - key: CORS_ALLOWED_ORIGINS
@@ -40,6 +47,8 @@ services:
         value: "8080"
       - key: SECRET_KEY
         value: "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!"
+      - key: BASE_DOMAIN
+        value: "detalls-sa.com"
 
 
 
