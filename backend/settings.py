@@ -125,12 +125,17 @@ if ENVIRONMENT == 'production':
     CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') 
 else:
     CORS_ALLOWED_ORIGINS = [
+    'http://detalls-sa.com',
+    'http://*.detalls-sa.com',
     'http://localhost:5173',
     'http://127.0.0.1:8000',
     'http://127.0.0.1:5173',]
     CORS_ALLOW_ALL_ORIGINS = True
     # CSRF trusted origins for development
     CSRF_TRUSTED_ORIGINS = [
+        
+        'http://detalls-sa.com',
+        'http://*.detalls-sa.com',
         'http://localhost:5173',
         'http://127.0.0.1:8000',
         'http://127.0.0.1:5173',
