@@ -1,21 +1,22 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_delete
 from django.dispatch import receiver
 from django.conf import settings
 from .models import Tenant, Domain
+from .dns_manager import get_dns_manager
 import logging
 
 logger = logging.getLogger(__name__)
 
 @receiver(post_save, sender=Tenant)
-def create_tenant_domain(sender, instance, created, **kwargs):
+def create_tenant_domain_and_dns(sender, instance, created, **kwargs):
     """
-    Automatically create a domain for a new tenant.
+    Automatically create a domain and DNS record for a new tenant.
     """
     if created:
         base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
         domain_name = f"{instance.subdomain}.{base_domain}"
         
-        # Check if domain already exists
+        # Create Django domain record
         if not Domain.objects.filter(domain=domain_name).exists():
             try:
                 domain = Domain.objects.create(
@@ -28,3 +29,33 @@ def create_tenant_domain(sender, instance, created, **kwargs):
                 logger.error(f'Failed to create domain {domain_name} for tenant {instance.arabic_name}: {e}')
         else:
             logger.warning(f'Domain {domain_name} already exists for tenant {instance.arabic_name}')
+        
+        # Create DNS record
+        dns_manager = get_dns_manager()
+        if dns_manager:
+            try:
+                success = dns_manager.create_subdomain_cname(instance.subdomain)
+                if success:
+                    logger.info(f'Successfully created DNS record for {instance.subdomain}.{base_domain}')
+                else:
+                    logger.error(f'Failed to create DNS record for {instance.subdomain}.{base_domain}')
+            except Exception as e:
+                logger.error(f'Error creating DNS record: {e}')
+        else:
+            logger.warning('No DNS manager configured, skipping DNS record creation')
+
+@receiver(pre_delete, sender=Tenant)
+def delete_tenant_dns(sender, instance, **kwargs):
+    """
+    Delete DNS record when tenant is deleted.
+    """
+    dns_manager = get_dns_manager()
+    if dns_manager:
+        try:
+            success = dns_manager.delete_subdomain_cname(instance.subdomain)
+            if success:
+                logger.info(f'Successfully deleted DNS record for {instance.subdomain}')
+            else:
+                logger.warning(f'Failed to delete DNS record for {instance.subdomain}')
+        except Exception as e:
+            logger.error(f'Error deleting DNS record: {e}')

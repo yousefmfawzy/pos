@@ -110,7 +110,9 @@ class TenantSerializer(serializers.ModelSerializer):
 
         subdomain = validated_data.get("subdomain")
         
-        validated_data["schema_name"] = subdomain.lower()  
+        # Set schema_name - this is required by django-tenants
+        # The schema_name should be the same as subdomain for simplicity
+        validated_data["schema_name"] = subdomain.lower()
 
         tenant = Tenant.objects.create(**validated_data)
         

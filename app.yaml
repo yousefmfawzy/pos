@@ -51,16 +51,8 @@ services:
         value: "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!"
       - key: BASE_DOMAIN
         value: "至关重要-sa.com"
-
-
-
-
-
-
-
-
-
-
+      - key: HOSTINGER_API_KEY
+        value: "ZA1XbB6yAtbYNpXo2key688n5KGPe7aZGnvlTpBff7935e87"
 
 
 
