@@ -122,7 +122,7 @@ if ENVIRONMENT == 'production':
     CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
     CORS_ALLOW_ALL_ORIGINS = False
     # CSRF trusted origins for production
-    CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if os.environ.get('CSRF_TRUSTED_ORIGINS') else []
+    CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') 
 else:
     CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
