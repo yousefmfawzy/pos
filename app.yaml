@@ -35,8 +35,11 @@ services:
         value: "detalls-sa.com,*.detalls-sa.com,pos-backend-mujwh.ondigitalocean.app"
       - key: DATABASE_URL
         value: "postgresql://doadmin:AVNS_NSTgTqS7796mdNJ-kdI@db-postgresql-nyc3-79033-do-user-21809701-0.k.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
+      
       - key: CORS_ALLOWED_ORIGINS
-        value: "http://localhost:3000,http://localhost:5173"
+        value: "https://detalls-sa.com,https://*.detalls-sa.com,https://pos-backend-mujwh.ondigitalocean.app,http://localhost:3000,http://localhost:5173"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://detalls-sa.com,https://*.detalls-sa.com,https://pos-backend-mujwh.ondigitalocean.app"
       - key: MEDIA_URL
         value: "/media/"
       - key: STATIC_URL
