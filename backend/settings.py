@@ -82,7 +82,7 @@ SHARED_APPS = [
     'corsheaders',
     'rest_framework',
     "rest_framework_simplejwt",
-    "tenants",
+    "tenants.apps.TenantsConfig",  # Use the app config instead of just 'tenants'
     "custom_auth"
 ]
 INSTALLED_APPS = list(SHARED_APPS + TENANT_APPS) 
@@ -119,6 +119,13 @@ SHOW_PUPLIC_IF_NO_TENANT_FOUND = True
 
 # CORS configuration based on environment
 if ENVIRONMENT == 'production':
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
     CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
     CORS_ALLOW_ALL_ORIGINS = False
     # CSRF trusted origins for production

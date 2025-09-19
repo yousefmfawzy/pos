@@ -3,6 +3,9 @@ from .models import Tenant, Domain, Client
 import re
 from datetime import timedelta, date
 
+from django.conf import settings   #subdomain
+from .models import Domain         #subdomain    
+
 
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
@@ -110,6 +113,20 @@ class TenantSerializer(serializers.ModelSerializer):
         validated_data["schema_name"] = subdomain.lower()  
 
         tenant = Tenant.objects.create(**validated_data)
+        
+        # The domain will be created automatically by the signal
+        # But let's also ensure it exists for immediate use
+        
+        
+        base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
+        domain_name = f"{subdomain}.{base_domain}"
+        
+        if not Domain.objects.filter(domain=domain_name).exists():
+            Domain.objects.create(
+                domain=domain_name,
+                tenant=tenant,
+                is_primary=True
+            )
 
         return tenant
     
