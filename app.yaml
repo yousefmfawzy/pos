@@ -19,18 +19,27 @@ services:
     build_command: pip install -r requirements.txt
     run_command: bash start-web.sh
   
-    # Add domain configuration for subdomain support
+    # Domain configuration for subdomain support
     routes:
-      - domain:detalls-sa.com
+      - domain: detalls-sa.com
         path: /
       - domain: "*.detalls-sa.com"  # Wildcard for subdomains
         path: /
+  
+    # Health check configuration
+    health_check:
+      http_path: "/api/health/"
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 3
   
     envs:
       - key: ENVIRONMENT
         value: "production"
       - key: DEBUG
-        value: "False"  # Set to False for production
+        value: "False"
       - key: ALLOWED_HOSTS
         value: "detalls-sa.com,*.detalls-sa.com,pos-backend-mujwh.ondigitalocean.app"
       - key: DATABASE_URL
@@ -53,6 +62,12 @@ services:
         value: "detalls-sa.com"
       - key: HOSTINGER_API_KEY
         value: "ZA1XbB6yAtbYNpXo2key688n5KGPe7aZGnvlTpBff7935e87"
+      - key: SSL_REDIRECT
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SECURE_PROXY_SSL_HEADER
+        value: "HTTP_X_FORWARDED_PROTO,https"
 
 
 

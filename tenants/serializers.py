@@ -5,6 +5,7 @@ from datetime import timedelta, date
 
 from django.conf import settings   #subdomain
 from .models import Domain         #subdomain    
+from .subdomain_manager import subdomain_manager
 
 
 class ClientSerializer(serializers.ModelSerializer):
@@ -30,6 +31,7 @@ class ClientSerializer(serializers.ModelSerializer):
         
 
 class TenantSerializer(serializers.ModelSerializer):
+    subdomain_auto_generated = serializers.BooleanField(write_only=True, default=True)
 
 
     class Meta:
@@ -40,6 +42,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "english_name",
             "Commercial_Record",
             "subdomain",
+            "subdomain_auto_generated",
             "Subscription_Price",
             "Currency",
             "Start_Date",
@@ -67,9 +70,10 @@ class TenantSerializer(serializers.ModelSerializer):
         return value
     
     def validate_subdomain(self, value):
-        if not re.match(r'^[a-z][a-z0-9_]+$', value):
+        if value and not re.match(r'^[a-z][a-z0-9-]+[a-z0-9]$', value):
             raise serializers.ValidationError(
-                "Subdomain must be lowercase, alphanumeric or underscores only, and must not start with a number."
+                "Subdomain must be lowercase, start with a letter, end with alphanumeric, "
+                "and contain only letters, numbers, and hyphens."
             )
         return value
     def validate (self, attrs):
@@ -78,8 +82,6 @@ class TenantSerializer(serializers.ModelSerializer):
         if not is_partial:
             if not attrs.get('arabic_name'):
                 raise serializers.ValidationError({"arabic_name": "Arabic name is required."})
-            if not attrs.get('subdomain'):
-                raise serializers.ValidationError({"subdomain": "Subdomain is required."})
             if not attrs.get('Commercial_Record'):
                 raise serializers.ValidationError({"Commercial_Record": "Commercial Record is required."})
             if not attrs.get('Subscription_Price'):
@@ -107,21 +109,35 @@ class TenantSerializer(serializers.ModelSerializer):
         return attrs
         
     def create(self, validated_data):
-
-        subdomain = validated_data.get("subdomain")
+        # Auto-generate subdomain if requested and not provided
+        auto_generate = validated_data.pop('subdomain_auto_generated', True)
+        subdomain = validated_data.get('subdomain')
+        
+        if auto_generate and not subdomain:
+            # Generate subdomain from Arabic name
+            arabic_name = validated_data.get('arabic_name', '')
+            subdomain = subdomain_manager.generate_subdomain_from_name(arabic_name)
+            
+            # Ensure subdomain is unique
+            counter = 1
+            original_subdomain = subdomain
+            while Tenant.objects.filter(subdomain=subdomain).exists():
+                subdomain = f"{original_subdomain}{counter}"
+                counter += 1
+            
+            validated_data['subdomain'] = subdomain
         
         # Set schema_name - this is required by django-tenants
-        # The schema_name should be the same as subdomain for simplicity
-        validated_data["schema_name"] = subdomain.lower()
+        validated_data["schema_name"] = validated_data['subdomain'].lower()
 
         tenant = Tenant.objects.create(**validated_data)
         
-        # The domain will be created automatically by the signal
+        # The domain and DNS will be created automatically by the signal
         # But let's also ensure it exists for immediate use
         
         
         base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
-        domain_name = f"{subdomain}.{base_domain}"
+        domain_name = f"{tenant.subdomain}.{base_domain}"
         
         if not Domain.objects.filter(domain=domain_name).exists():
             Domain.objects.create(
@@ -134,8 +150,9 @@ class TenantSerializer(serializers.ModelSerializer):
     
     def update(self, instance, validated_data):
         """Update a tenant and its related branches."""
-
-
+        # Remove auto_generate flag if present
+        validated_data.pop('subdomain_auto_generated', None)
+        
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
