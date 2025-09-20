@@ -6,6 +6,10 @@ set -o pipefail
 
 echo "🚀 Starting pos Backend..."
 
+# Force production environment if not set
+export ENVIRONMENT=${ENVIRONMENT:-production}
+echo "🔧 Environment: $ENVIRONMENT"
+
 # Run database migrations (idempotent)
 echo "📊 Running database migrations..."
 python manage.py migrate --noinput
