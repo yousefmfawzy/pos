@@ -17,18 +17,19 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables
-# Check if we're in production (look for .env file or DATABASE_URL env var)
-if os.path.exists(os.path.join(BASE_DIR, '.env')):
-    # Production environment
+# Use explicit ENVIRONMENT variable to determine the environment
+ENVIRONMENT = os.environ.get('ENVIRONMENT', 'development').lower()
+
+if ENVIRONMENT == 'production':
+    # Production environment - load .env file
     load_dotenv(os.path.join(BASE_DIR, '.env'))
-    ENVIRONMENT = 'production'
-elif os.environ.get('DATABASE_URL') and os.environ.get('DATABASE_URL').strip():
-    # Production environment (Heroku/DigitalOcean style) - check if DATABASE_URL is not empty
-    ENVIRONMENT = 'production'
-else:
+elif ENVIRONMENT == 'development':
     # Development environment - load .env.local
     load_dotenv(os.path.join(BASE_DIR, '.env.local'))
+else:
+    # Default to development for safety
     ENVIRONMENT = 'development'
+    load_dotenv(os.path.join(BASE_DIR, '.env.local'))
 
 # Additional check: if we're in production but DATABASE_URL is not available during build,
 # temporarily fall back to development mode for build operations
@@ -208,7 +209,7 @@ else:
             'ENGINE': 'django_tenants.postgresql_backend',
             'NAME': os.environ.get('DB_NAME', 'pos'),
             'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'PASSWORD': os.environ.get('DB_PASSWORD', '123'),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
         }
