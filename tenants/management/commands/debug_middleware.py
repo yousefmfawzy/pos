@@ -79,20 +79,17 @@ class Command(BaseCommand):
         self.stdout.write('=' * 50)
         
         try:
-            from django_tenants.utils import get_tenant_model, get_domain_model
-            
             tenant_model = get_tenant_model()
-            domain_model = get_domain_model()
             
             self.stdout.write(f'Tenant model: {tenant_model}')
-            self.stdout.write(f'Domain model: {domain_model}')
+            self.stdout.write(f'Domain model: {Domain}')
             
             # Try to get tenant by subdomain
             tenant = tenant_model.objects.get(subdomain='company')
             self.stdout.write(f'✓ Tenant found: {tenant.arabic_name}')
             
             # Try to get domain
-            domain = domain_model.objects.get(domain='company.detalls-sa.com')
+            domain = Domain.objects.get(domain='company.detalls-sa.com')
             self.stdout.write(f'✓ Domain found: {domain.domain}')
             
             # Check if they match
