@@ -19,6 +19,33 @@ class SubdomainManager:
         self.base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
         self.dns_manager = get_dns_manager()
     
+    def _is_valid_format(self, subdomain: str) -> bool:
+        """
+        Check if subdomain format is valid without database access.
+        """
+        if not subdomain:
+            return False
+        
+        # Check format
+        if not re.match(r'^[a-z][a-z0-9-]*[a-z0-9]$', subdomain):
+            return False
+        
+        # Check length
+        if len(subdomain) < 3 or len(subdomain) > 63:
+            return False
+        
+        # Check for reserved words
+        reserved_words = [
+            'www', 'mail', 'ftp', 'admin', 'api', 'app', 'blog', 'shop',
+            'store', 'support', 'help', 'docs', 'status', 'dev', 'test',
+            'staging', 'prod', 'production', 'demo', 'example', 'sample'
+        ]
+        
+        if subdomain in reserved_words:
+            return False
+        
+        return True
+        
     def generate_subdomain_from_name(self, name: str, max_length: int = 20) -> str:
         """
         Generate a valid subdomain from a company name.

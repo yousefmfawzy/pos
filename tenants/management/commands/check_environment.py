@@ -51,3 +51,5 @@ class Command(BaseCommand):
             self.stdout.write('✓ CLOUDFLARE_API_TOKEN is set')
         else:
             self.stdout.write('✗ CLOUDFLARE_API_TOKEN is not set')
+
+    
