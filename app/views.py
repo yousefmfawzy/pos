@@ -22,6 +22,21 @@ def health_check(request):
         from django.db import connection
         from django.core.cache import cache
         
+        # Check if tenant is available
+        tenant_info = {}
+        if hasattr(request, 'tenant'):
+            tenant_info = {
+                'tenant_name': request.tenant.arabic_name,
+                'tenant_subdomain': request.tenant.subdomain,
+                'schema_name': request.tenant.schema_name,
+            }
+        else:
+            tenant_info = {
+                'tenant_name': 'No tenant found',
+                'tenant_subdomain': 'No tenant found',
+                'schema_name': connection.schema_name,
+            }
+        
         # Check database connection
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
@@ -36,7 +51,8 @@ def health_check(request):
         return JsonResponse({
             'status': 'healthy',
             'database': 'connected',
-            'timestamp': str(timezone.now())
+            'timestamp': str(timezone.now()),
+            'tenant_info': tenant_info
         })
         
     except Exception as e:
@@ -63,7 +79,8 @@ def tenant_debug(request):
             'tenant_subdomain': tenant.subdomain,
             'schema_name': connection.schema_name,
             'is_active': tenant.is_active,
-            'host': request.META.get('HTTP_HOST', 'unknown')
+            'host': request.META.get('HTTP_HOST', 'unknown'),
+            'request_tenant': request.tenant.arabic_name if hasattr(request, 'tenant') else 'No tenant on request'
         })
         
     except Exception as e:
@@ -71,5 +88,6 @@ def tenant_debug(request):
             'tenant_found': False,
             'error': str(e),
             'schema_name': connection.schema_name,
-            'host': request.META.get('HTTP_HOST', 'unknown')
+            'host': request.META.get('HTTP_HOST', 'unknown'),
+            'request_tenant': request.tenant.arabic_name if hasattr(request, 'tenant') else 'No tenant on request'
         })
