@@ -41,31 +41,13 @@ class Command(BaseCommand):
             # Create middleware
             middleware = TenantMainMiddleware(lambda r: None)
             
-            # Test the get_tenant method directly
-            self.stdout.write('Testing get_tenant method...')
-            tenant = middleware.get_tenant(request, domain_name)
-            
-            if tenant:
-                self.stdout.write(f'✓ Tenant found: {tenant.arabic_name}')
-                self.stdout.write(f'  Schema: {tenant.schema_name}')
-            else:
-                self.stdout.write('✗ No tenant found')
-                
-        except Exception as e:
-            self.stdout.write(f'✗ Error in get_tenant: {e}')
-            import traceback
-            traceback.print_exc()
-        
-        # Test the process_request method
-        self.stdout.write(f'\nTesting process_request method:')
-        self.stdout.write('=' * 50)
-        
-        try:
-            middleware = TenantMainMiddleware(lambda r: None)
+            # Test the process_request method directly
+            self.stdout.write('Testing process_request method...')
             middleware.process_request(request)
             
             if hasattr(request, 'tenant'):
                 self.stdout.write(f'✓ Tenant set in request: {request.tenant.arabic_name}')
+                self.stdout.write(f'  Schema: {request.tenant.schema_name}')
             else:
                 self.stdout.write('✗ No tenant set in request')
                 
@@ -85,8 +67,41 @@ class Command(BaseCommand):
             self.stdout.write(f'Response status: {response.status_code}')
             if response.status_code == 200:
                 self.stdout.write('✓ Request successful')
+                self.stdout.write(f'Response: {response.content.decode()[:200]}')
             else:
                 self.stdout.write(f'✗ Request failed: {response.content.decode()[:200]}')
                 
         except Exception as e:
             self.stdout.write(f'✗ Error in HTTP request: {e}')
+        
+        # Test manual tenant resolution
+        self.stdout.write(f'\nTesting manual tenant resolution:')
+        self.stdout.write('=' * 50)
+        
+        try:
+            from django_tenants.utils import get_tenant_model, get_domain_model
+            
+            tenant_model = get_tenant_model()
+            domain_model = get_domain_model()
+            
+            self.stdout.write(f'Tenant model: {tenant_model}')
+            self.stdout.write(f'Domain model: {domain_model}')
+            
+            # Try to get tenant by subdomain
+            tenant = tenant_model.objects.get(subdomain='company')
+            self.stdout.write(f'✓ Tenant found: {tenant.arabic_name}')
+            
+            # Try to get domain
+            domain = domain_model.objects.get(domain='company.detalls-sa.com')
+            self.stdout.write(f'✓ Domain found: {domain.domain}')
+            
+            # Check if they match
+            if domain.tenant == tenant:
+                self.stdout.write('✓ Domain and tenant match')
+            else:
+                self.stdout.write('✗ Domain and tenant do not match')
+                
+        except Exception as e:
+            self.stdout.write(f'✗ Error in manual resolution: {e}')
+            import traceback
+            traceback.print_exc()
