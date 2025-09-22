@@ -1,3 +1,7 @@
-from django.urls import path, include
+from django.urls import path
+from . import views
 
-urlpatterns = []
+urlpatterns = [
+    path('api/health/', views.health_check, name='health_check'),
+    # ... your other URLs
+]
