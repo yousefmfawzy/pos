@@ -3,6 +3,8 @@ from django.conf import settings
 from tenants.models import Tenant, Domain
 from django_tenants.utils import get_tenant_model, get_public_schema_name
 from django.db import connection
+from django_tenants.middleware.main import TenantMainMiddleware
+from django.http import HttpRequest
 
 class Command(BaseCommand):
     help = 'Debug tenant resolution for subdomains'
@@ -43,19 +45,15 @@ class Command(BaseCommand):
         self.stdout.write('=' * 50)
         
         try:
-            # This is how django-tenants resolves tenants
-            from django_tenants.middleware.main import TenantMainMiddleware
-            from django.http import HttpRequest
-            
             # Create a mock request
             request = HttpRequest()
             request.META['HTTP_HOST'] = domain_name
             
-            # Test the middleware
+            # Test the middleware properly
             middleware = TenantMainMiddleware(lambda r: None)
             
-            # Get the tenant from the request
-            tenant_from_request = middleware.get_tenant(request)
+            # Get the tenant from the request using the correct method
+            tenant_from_request = middleware.get_tenant_from_request(request)
             
             if tenant_from_request:
                 self.stdout.write(f'✓ Tenant resolved from request: {tenant_from_request.arabic_name}')
