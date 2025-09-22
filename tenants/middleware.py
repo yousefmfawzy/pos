@@ -32,23 +32,7 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             logger.warning("DebugTenantMiddleware: No hostname found")
             return
         
-        # Try to get the tenant manually first
-        try:
-            logger.info("DebugTenantMiddleware: Attempting manual tenant lookup...")
-            tenant = self.get_tenant(request, hostname)
-            logger.info(f"DebugTenantMiddleware: Manual lookup result: {tenant}")
-            
-            if tenant:
-                logger.info(f"DebugTenantMiddleware: Tenant found: {tenant.arabic_name}")
-            else:
-                logger.warning("DebugTenantMiddleware: No tenant found")
-                
-        except Exception as e:
-            logger.error(f"DebugTenantMiddleware: Error getting tenant: {e}")
-            import traceback
-            traceback.print_exc()
-        
-        # Now call the parent's process_request method
+        # Let the parent class handle the tenant resolution and schema switching
         logger.info("DebugTenantMiddleware: Calling parent process_request...")
         try:
             result = super().process_request(request)
@@ -83,10 +67,6 @@ class DebugTenantMiddleware(TenantMainMiddleware):
                 domain = self.domain_model.objects.select_related('tenant').get(domain=hostname)
                 logger.info(f"DebugTenantMiddleware: Domain found: {domain.domain}")
                 logger.info(f"DebugTenantMiddleware: Domain tenant: {domain.tenant.arabic_name}")
-                
-                # Set the tenant on the request
-                request.tenant = domain.tenant
-                logger.info(f"DebugTenantMiddleware: Tenant set on request: {domain.tenant.arabic_name}")
                 
                 return domain.tenant
                 
