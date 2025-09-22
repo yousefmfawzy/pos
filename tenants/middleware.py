@@ -1,5 +1,7 @@
 from django_tenants.middleware.main import TenantMainMiddleware
-from django_tenants.utils import get_tenant_model, get_domain_model
+from django_tenants.utils import get_tenant_model
+from django.conf import settings
+from django.apps import apps
 from tenants.models import Domain
 import logging
 
@@ -9,6 +11,12 @@ class DebugTenantMiddleware(TenantMainMiddleware):
     """
     Debug version of TenantMainMiddleware to see what's happening
     """
+    
+    def __init__(self, get_response):
+        super().__init__(get_response)
+        # Get the domain model using the correct method
+        self.domain_model = apps.get_model(settings.TENANT_DOMAIN_MODEL)
+        logger.info(f"DebugTenantMiddleware: Domain model set to {self.domain_model}")
     
     def process_request(self, request):
         """
@@ -67,13 +75,12 @@ class DebugTenantMiddleware(TenantMainMiddleware):
         logger.info(f"DebugTenantMiddleware: get_tenant called with hostname: {hostname}")
         
         try:
-            # Get the domain model properly
-            domain_model = get_domain_model()
-            logger.info(f"DebugTenantMiddleware: Domain model: {domain_model}")
+            # Use the domain model from __init__
+            logger.info(f"DebugTenantMiddleware: Using domain model: {self.domain_model}")
             
             # Try to get the domain directly
             try:
-                domain = domain_model.objects.select_related('tenant').get(domain=hostname)
+                domain = self.domain_model.objects.select_related('tenant').get(domain=hostname)
                 logger.info(f"DebugTenantMiddleware: Domain found: {domain.domain}")
                 logger.info(f"DebugTenantMiddleware: Domain tenant: {domain.tenant.arabic_name}")
                 
@@ -83,7 +90,7 @@ class DebugTenantMiddleware(TenantMainMiddleware):
                 
                 return domain.tenant
                 
-            except domain_model.DoesNotExist:
+            except self.domain_model.DoesNotExist:
                 logger.warning(f"DebugTenantMiddleware: Domain not found: {hostname}")
                 return None
                 

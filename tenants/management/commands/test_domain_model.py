@@ -1,5 +1,7 @@
 from django.core.management.base import BaseCommand
-from django_tenants.utils import get_domain_model, get_tenant_model
+from django_tenants.utils import get_tenant_model
+from django.conf import settings
+from django.apps import apps
 from tenants.models import Domain
 
 class Command(BaseCommand):
@@ -10,8 +12,8 @@ class Command(BaseCommand):
         self.stdout.write('=' * 50)
         
         try:
-            # Test get_domain_model
-            domain_model = get_domain_model()
+            # Test getting domain model using the correct method
+            domain_model = apps.get_model(settings.TENANT_DOMAIN_MODEL)
             self.stdout.write(f'Domain model: {domain_model}')
             self.stdout.write(f'Domain model == Domain: {domain_model == Domain}')
             
