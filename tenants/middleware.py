@@ -3,6 +3,8 @@ from django_tenants.utils import get_tenant_model
 from django.conf import settings
 from django.apps import apps
 from tenants.models import Domain
+from django.db import connection
+from django.http import Http404
 import logging
 
 logger = logging.getLogger(__name__)
@@ -16,11 +18,13 @@ class DebugTenantMiddleware(TenantMainMiddleware):
         super().__init__(get_response)
         # Get the domain model using the correct method
         self.domain_model = apps.get_model(settings.TENANT_DOMAIN_MODEL)
+        self.tenant_model = get_tenant_model()
         logger.info(f"DebugTenantMiddleware: Domain model set to {self.domain_model}")
+        logger.info(f"DebugTenantMiddleware: Tenant model set to {self.tenant_model}")
     
     def process_request(self, request):
         """
-        Override process_request to add comprehensive debug logging
+        Completely override process_request to handle tenant resolution ourselves
         """
         logger.info(f"DebugTenantMiddleware: Processing request for {request.META.get('HTTP_HOST')}")
         
@@ -32,47 +36,49 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             logger.warning("DebugTenantMiddleware: No hostname found")
             return
         
-        # Test our get_tenant method directly first
-        logger.info("DebugTenantMiddleware: Testing our get_tenant method...")
+        # Try to get the tenant
         try:
+            logger.info("DebugTenantMiddleware: Looking up tenant...")
             tenant = self.get_tenant(request, hostname)
+            
             if tenant:
-                logger.info(f"DebugTenantMiddleware: Our get_tenant found: {tenant.arabic_name}")
-            else:
-                logger.warning("DebugTenantMiddleware: Our get_tenant returned None")
-        except Exception as e:
-            logger.error(f"DebugTenantMiddleware: Error in our get_tenant: {e}")
-        
-        # Now let the parent class handle the tenant resolution and schema switching
-        logger.info("DebugTenantMiddleware: Calling parent process_request...")
-        try:
-            result = super().process_request(request)
-            logger.info(f"DebugTenantMiddleware: Parent process_request returned: {result}")
-            
-            # Check if tenant was set after parent call
-            if hasattr(request, 'tenant'):
-                logger.info(f"DebugTenantMiddleware: Tenant set after parent call: {request.tenant.arabic_name}")
-            else:
-                logger.warning("DebugTenantMiddleware: No tenant set after parent call")
+                logger.info(f"DebugTenantMiddleware: Tenant found: {tenant.arabic_name}")
                 
-            return result
-            
+                # Set the tenant on the request
+                request.tenant = tenant
+                logger.info(f"DebugTenantMiddleware: Tenant set on request: {tenant.arabic_name}")
+                
+                # Switch to the tenant's schema
+                connection.set_tenant(tenant)
+                logger.info(f"DebugTenantMiddleware: Switched to tenant schema: {tenant.schema_name}")
+                
+                # Set the URL configuration for the tenant
+                request.urlconf = settings.ROOT_URLCONF
+                logger.info(f"DebugTenantMiddleware: Set URL conf to: {settings.ROOT_URLCONF}")
+                
+            else:
+                logger.warning("DebugTenantMiddleware: No tenant found")
+                # If no tenant found and we should show public, set public URL conf
+                if getattr(settings, 'SHOW_PUPLIC_IF_NO_TENANT_FOUND', False):
+                    request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
+                    logger.info(f"DebugTenantMiddleware: Set URL conf to public: {settings.PUBLIC_SCHEMA_URLCONF}")
+                else:
+                    logger.warning("DebugTenantMiddleware: No tenant found and SHOW_PUPLIC_IF_NO_TENANT_FOUND is False")
+                    raise Http404("No tenant found")
+                
         except Exception as e:
-            logger.error(f"DebugTenantMiddleware: Error in parent process_request: {e}")
+            logger.error(f"DebugTenantMiddleware: Error in process_request: {e}")
             import traceback
             traceback.print_exc()
-            return None
+            raise Http404("Error resolving tenant")
     
     def get_tenant(self, request, hostname):
         """
-        Override get_tenant to add debug logging while preserving functionality
+        Get tenant by hostname
         """
         logger.info(f"DebugTenantMiddleware: get_tenant called with hostname: {hostname}")
         
         try:
-            # Use the domain model from __init__
-            logger.info(f"DebugTenantMiddleware: Using domain model: {self.domain_model}")
-            
             # Try to get the domain directly
             try:
                 domain = self.domain_model.objects.select_related('tenant').get(domain=hostname)
