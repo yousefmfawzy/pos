@@ -52,8 +52,8 @@ class Command(BaseCommand):
             # Test the middleware properly
             middleware = TenantMainMiddleware(lambda r: None)
             
-            # Get the tenant from the request using the correct method
-            tenant_from_request = middleware.get_tenant_from_request(request)
+            # Use the correct method
+            tenant_from_request = middleware.get_tenant(request, domain_name)
             
             if tenant_from_request:
                 self.stdout.write(f'✓ Tenant resolved from request: {tenant_from_request.arabic_name}')
