@@ -32,7 +32,18 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             logger.warning("DebugTenantMiddleware: No hostname found")
             return
         
-        # Let the parent class handle the tenant resolution and schema switching
+        # Test our get_tenant method directly first
+        logger.info("DebugTenantMiddleware: Testing our get_tenant method...")
+        try:
+            tenant = self.get_tenant(request, hostname)
+            if tenant:
+                logger.info(f"DebugTenantMiddleware: Our get_tenant found: {tenant.arabic_name}")
+            else:
+                logger.warning("DebugTenantMiddleware: Our get_tenant returned None")
+        except Exception as e:
+            logger.error(f"DebugTenantMiddleware: Error in our get_tenant: {e}")
+        
+        # Now let the parent class handle the tenant resolution and schema switching
         logger.info("DebugTenantMiddleware: Calling parent process_request...")
         try:
             result = super().process_request(request)
