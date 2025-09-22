@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.test import RequestFactory
-from django_tenants.middleware.main import TenantMainMiddleware
+from tenants.middleware import DebugTenantMiddleware  # Use your debug middleware
 from django.http import HttpRequest
 
 class Command(BaseCommand):
@@ -14,8 +14,8 @@ class Command(BaseCommand):
         factory = RequestFactory()
         request = factory.get('/', HTTP_HOST='company.detalls-sa.com')
         
-        # Test the middleware
-        middleware = TenantMainMiddleware(lambda r: None)
+        # Test the middleware - use DebugTenantMiddleware
+        middleware = DebugTenantMiddleware(lambda r: None)
         
         try:
             # Check if the middleware has the required methods
