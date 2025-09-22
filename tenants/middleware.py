@@ -1,5 +1,5 @@
 from django_tenants.middleware.main import TenantMainMiddleware
-from django_tenants.utils import get_tenant_model
+from django_tenants.utils import get_tenant_model, get_domain_model
 from tenants.models import Domain
 import logging
 
@@ -67,17 +67,26 @@ class DebugTenantMiddleware(TenantMainMiddleware):
         logger.info(f"DebugTenantMiddleware: get_tenant called with hostname: {hostname}")
         
         try:
-            # Call the parent's get_tenant method
-            tenant = super().get_tenant(request, hostname)
-            logger.info(f"DebugTenantMiddleware: Parent get_tenant returned: {tenant}")
+            # Get the domain model properly
+            domain_model = get_domain_model()
+            logger.info(f"DebugTenantMiddleware: Domain model: {domain_model}")
             
-            if tenant:
-                logger.info(f"DebugTenantMiddleware: Tenant found: {tenant.arabic_name}")
-            else:
-                logger.warning("DebugTenantMiddleware: No tenant found for hostname: {hostname}")
-            
-            return tenant
-            
+            # Try to get the domain directly
+            try:
+                domain = domain_model.objects.select_related('tenant').get(domain=hostname)
+                logger.info(f"DebugTenantMiddleware: Domain found: {domain.domain}")
+                logger.info(f"DebugTenantMiddleware: Domain tenant: {domain.tenant.arabic_name}")
+                
+                # Set the tenant on the request
+                request.tenant = domain.tenant
+                logger.info(f"DebugTenantMiddleware: Tenant set on request: {domain.tenant.arabic_name}")
+                
+                return domain.tenant
+                
+            except domain_model.DoesNotExist:
+                logger.warning(f"DebugTenantMiddleware: Domain not found: {hostname}")
+                return None
+                
         except Exception as e:
             logger.error(f"DebugTenantMiddleware: Error in get_tenant: {e}")
             import traceback
