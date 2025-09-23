@@ -52,9 +52,14 @@ class DebugTenantMiddleware(TenantMainMiddleware):
                 connection.set_tenant(tenant)
                 logger.info(f"DebugTenantMiddleware: Switched to tenant schema: {tenant.schema_name}")
                 
-                # Set the URL configuration for the tenant
-                request.urlconf = settings.ROOT_URLCONF
-                logger.info(f"DebugTenantMiddleware: Set URL conf to: {settings.ROOT_URLCONF}")
+                # Check if this is the public tenant - use public URL conf
+                if tenant.schema_name == 'public':
+                    request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
+                    logger.info(f"DebugTenantMiddleware: Public tenant detected, using public URL conf: {settings.PUBLIC_SCHEMA_URLCONF}")
+                else:
+                    # Set the URL configuration for regular tenants
+                    request.urlconf = settings.ROOT_URLCONF
+                    logger.info(f"DebugTenantMiddleware: Set URL conf to: {settings.ROOT_URLCONF}")
                 
             else:
                 logger.warning("DebugTenantMiddleware: No tenant found")
