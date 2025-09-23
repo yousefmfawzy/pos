@@ -53,10 +53,10 @@ BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'detalls-sa.com')
 
 # Update ALLOWED_HOSTS to include your domain
 if ENVIRONMENT == 'production':
-    ALLOWED_HOSTS = [
-        'detalls-sa.com',
-        '*.detalls-sa.com',  # Wildcard for subdomains
-        'pos-backend-mujwh.ondigitalocean.app',  # Keep original for fallback
+    ALLOWED_HOSTS = ['*'
+        # 'detalls-sa.com',
+        # '*.detalls-sa.com',  # Wildcard for subdomains
+        # 'pos-backend-mujwh.ondigitalocean.app',  # Keep original for fallback
     ]
     ALLOWED_HOSTS.extend(os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else [])
 else:
