@@ -6,6 +6,10 @@ from datetime import timedelta, date
 from django.conf import settings   #subdomain
 from .models import Domain         #subdomain    
 from .subdomain_manager import subdomain_manager
+from django.db import transaction
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ClientSerializer(serializers.ModelSerializer):
@@ -132,19 +136,25 @@ class TenantSerializer(serializers.ModelSerializer):
 
         tenant = Tenant.objects.create(**validated_data)
         
-        # The domain and DNS will be created automatically by the signal
-        # But let's also ensure it exists for immediate use
-        
-        
+        # Ensure domain is created immediately
         base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
         domain_name = f"{tenant.subdomain}.{base_domain}"
         
-        if not Domain.objects.filter(domain=domain_name).exists():
-            Domain.objects.create(
-                domain=domain_name,
-                tenant=tenant,
-                is_primary=True
-            )
+        try:
+            with transaction.atomic():
+                if not Domain.objects.filter(domain=domain_name).exists():
+                    domain = Domain.objects.create(
+                        domain=domain_name,
+                        tenant=tenant,
+                        is_primary=True
+                    )
+                    logger.info(f'Serializer: Created domain {domain_name} for tenant {tenant.arabic_name}')
+                else:
+                    logger.info(f'Serializer: Domain {domain_name} already exists for tenant {tenant.arabic_name}')
+        except Exception as e:
+            logger.error(f'Serializer: Failed to create domain {domain_name} for tenant {tenant.arabic_name}: {e}')
+            import traceback
+            traceback.print_exc()
 
         return tenant
     
