@@ -127,8 +127,9 @@ if ENVIRONMENT == 'production':
     SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
-    CORS_ALLOW_ALL_ORIGINS = False
+    # Allow all origins for any frontend to use your app
+    CORS_ALLOW_ALL_ORIGINS = True
+    CORS_ALLOWED_ORIGINS = []  # Not needed when ALLOW_ALL_ORIGINS is True
     # CSRF trusted origins for production
     CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') 
 else:
