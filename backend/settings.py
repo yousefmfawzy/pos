@@ -145,6 +145,22 @@ else:
         'http://127.0.0.1:5173',
     ]
 
+# Additional CORS settings to completely remove restrictions
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+CORS_ALLOW_CREDENTIALS = True
+CORS_PREFLIGHT_MAX_AGE = 86400  # 24 hours
+
 # CORS_ORIGIN_WHITELIST = [
 #     'http://localhost:5173',
 #     'http://127.0.0.1:8000',
