@@ -18,6 +18,7 @@ from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from django.utils import timezone
+from datetime import timedelta
 
 
 
@@ -43,33 +44,108 @@ def get_tokens_for_user(user):
     }
 #-----------------------------------(login)-------------------------------------------------------
 
+
+
+GRACE_DAYS = 4  # tweak as you like
+
+def _tenant_expiry_state(tenant):
+    """
+    Returns a dict describing tenant expiry state.
+    {
+      "has_end": bool,
+      "today": date,
+      "end_date": date|None,
+      "days_until": int|None,   # positive => days left, 0 => today, negative => days overdue
+      "expired": bool,
+      "in_grace": bool
+    }
+    """
+    today = timezone.localdate()
+    end_date = getattr(tenant, "End_Date", None)
+    if not end_date:
+        return {"has_end": False, "today": today, "end_date": None, "days_until": None,
+                "expired": False, "in_grace": False}
+    days_until = (end_date - today).days
+    expired = days_until < 0
+    in_grace = (0 <= days_until <= GRACE_DAYS)
+    return {
+        "has_end": True,
+        "today": today,
+        "end_date": end_date,
+        "days_until": days_until,
+        "expired": expired,
+        "in_grace": in_grace,
+    }
+
 @api_view(["POST"])
 def login(request):
     email = request.data.get("email")
     password = request.data.get("password")
 
     if not email or not password:
-        return Response({"msg": "Email and password required"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "Email and password required", "code": "BAD_REQUEST"},
+                        status=status.HTTP_400_BAD_REQUEST)
 
+    # Avoid username/email enumeration: keep generic messages
     try:
         user = TenantUser.objects.get(email=email)
     except TenantUser.DoesNotExist:
-        return Response({"msg": "Invalid Tenant credentials"}, status=status.HTTP_401_UNAUTHORIZED)
-    
+        return Response({"detail": "Invalid credentials", "code": "INVALID_CREDENTIALS"},
+                        status=status.HTTP_401_UNAUTHORIZED)
+
+    # TENANT EXPIRY CHECK
     tenant = getattr(request, "tenant", None)
-    if tenant and tenant.End_Date and tenant.End_Date < timezone.now().date():
-        return Response({"msg": "Tenant subscription has expired"}, status=status.HTTP_403_FORBIDDEN)
+    if tenant:
+        st = _tenant_expiry_state(tenant)
 
-    if check_password(password, user.password):
-        token = get_tokens_for_user(user)
+        if st["has_end"]:
+            if st["expired"]:
+                # wipe any existing refresh tokens for safety
+                tenRefreshTokenStore.objects.filter(user=user).delete()
+                return Response(
+                    {
+                        "detail": "Tenant subscription has expired.",
+                        "code": "TENANT_EXPIRED",
+                        "end_date": st["end_date"].isoformat(),
+                        "days_overdue": abs(st["days_until"]),
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        # Remove old refresh tokens
-        tenRefreshTokenStore.objects.filter(user=user).delete()
-        tenRefreshTokenStore.objects.create(user=user, token=token["refresh"])
+            if st["in_grace"]:
+                # Optional: include a soft warning the client can surface in UI
+                # (Still allow login)
+                request._tenant_grace_meta = {
+                    "will_expire_in_days": st["days_until"],
+                    "end_date": st["end_date"].isoformat(),
+                }
 
-        return Response({"role":user.role,"token": token, "msg": "User login successful"}, status=status.HTTP_200_OK)
-    else:
-        return Response({"msg": "Invalid Tenant credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+    # PASSWORD CHECK
+    if not check_password(password, user.password):
+        return Response({"detail": "Invalid credentials", "code": "INVALID_CREDENTIALS"},
+                        status=status.HTTP_401_UNAUTHORIZED)
+
+    token = get_tokens_for_user(user)
+
+    # One-refresh-token policy
+    tenRefreshTokenStore.objects.filter(user=user).delete()
+    tenRefreshTokenStore.objects.create(user=user, token=token["refresh"])
+
+    body = {
+        "role": user.role,
+        "token": token,
+        "msg": "User login successful",
+    }
+    # Attach grace warning if present
+    grace = getattr(request, "_tenant_grace_meta", None)
+    if grace:
+        body["subscription_warning"] = {
+            "message": "Tenant subscription will expire soon.",
+            **grace,
+            "code": "TENANT_EXPIRY_SOON",
+        }
+
+    return Response(body, status=status.HTTP_200_OK)
 
 #---------------------------------------------------------------------------------------------
 class TenantUsercreatelistView(generics.ListCreateAPIView):
@@ -106,7 +182,7 @@ class TenantUsercreatelistView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            return [IsAuthenticated(),IsManager()]
+            return [IsAuthenticated(),TenantModulePermission()]
         return super().get_permissions()
 #-------------------------------------(update , delete users)-------------------------------------------------------------------
     

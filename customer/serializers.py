@@ -24,7 +24,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Invoice
-        fields = ["id", "customer_name","customer_phone" ,"issue_date","due_date", "items"]
+        fields = ["id", "customer_name","customer_phone" ,"issue_date","due_date", "items","subtotal", "tax", "total", "notes", "payment_method", "status"]
 
     def create(self, validated_data):
         items_data = validated_data.pop("items")
@@ -44,8 +44,11 @@ class ReturnSerializer(serializers.ModelSerializer):
         order_item = data.get("order_item") 
         if order_item:
            
-            if not order_item.is_returnable:
+            if  order_item.is_returned:
                 raise serializers.ValidationError("This item cannot be returned.")
+            else:
+                order_item.is_returned = True
+            
     
         return data
 

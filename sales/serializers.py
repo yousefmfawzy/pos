@@ -38,7 +38,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ["id", "customer", "seller", "status", "payment_type", "date", "items"]
+        fields = ["id", "customer", "seller", "status", "payment_type", "date", "items","total_amount","subtotal","delivery_option","discount"]
         read_only_fields = ["id", "date"]
 
     def create(self, validated_data):

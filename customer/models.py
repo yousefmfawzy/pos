@@ -24,6 +24,20 @@ class Invoice (models.Model):
     customer_name = models.CharField(max_length=255)
     customer_phone = models.CharField(max_length=30)
     notes = models.TextField(blank = True)
+    payment_method = models.CharField(max_length=100,blank = True, null = True)
+    status = models.CharField(max_length=100,null=True,blank = True)
+    subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
+    tax = models.DecimalField(max_digits=5, decimal_places=2, default=0,blank=True,null=True)  # percentage %
+    total = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
+
+
+    def calculate_totals(self):
+        subtotal = sum(item.quantity * item.unit_price for item in self.items.all())
+        total = subtotal + (subtotal * (self.tax / 100))
+        self.subtotal = subtotal
+        self.total = total
+        self.save()
+
     def __str__ (self):
         return f'{self.customer_name} {self.issue_date} {self.due_date}'
 

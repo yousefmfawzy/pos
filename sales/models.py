@@ -87,12 +87,19 @@ class Order (models.Model):
     ])
     date = models.DateTimeField(auto_now_add=True)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
+    delivery_option = models.CharField(max_length=100, blank=True, null=True)
+    discount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
+    kitchen_notes = models.TextField(blank=True, null=True)
+    general_notes = models.TextField(blank=True, null=True)
+
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(default=1)
-
+    is_returned = models.BooleanField(default=False, blank=True, null=True)
     def __str__(self):
         return f"{self.id} --> {self.quantity} x {self.product}"
 
@@ -205,6 +212,7 @@ class Returns_of_supplier (models.Model):
     return_reason = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True,blank = True, null = True)
     notes = models.TextField(blank=True, null=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2, default=0,blank = True, null = True)
 
 
 class Voucher(models.Model):

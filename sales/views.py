@@ -25,7 +25,7 @@ class ProductCreateListView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method in ['GET', 'POST']:
-            return [IsAuthenticated(), IsSeller()]
+            return [IsAuthenticated(), TenantModulePermission()]
         return [IsAuthenticated()]
 
     def perform_create(self, serializer):
@@ -37,11 +37,11 @@ class productDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Product.objects.all()
     serializer_class = serializers.ProductSerializer
-    permission_classes = [IsAuthenticated, IsSeller]
+    permission_classes = [IsAuthenticated, TenantModulePermission]
 
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT"}:
-            return [IsAuthenticated(), IsSeller()]
+            return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
 
 
@@ -53,10 +53,10 @@ class orderCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Order.objects.all()
     serializer_class = serializers.OrderSerializer
-    permission_classes = [IsAuthenticated, IsSeller,TenantModulePermission]
+    permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSeller()]
+        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -78,14 +78,14 @@ class Receiptcraetelistview(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Receipt.objects.all()
     serializer_class = serializers.ReceiptSerializer
-    permission_classes = [IsAuthenticated, IsSellerOrManager]
+    permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSellerOrManager()]
+        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            return [IsAuthenticated(),  IsSellerOrManager()]
+            return [IsAuthenticated(),  TenantModulePermission()]
         return super().get_permissions()
     
 class receiptDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -128,24 +128,24 @@ class PurchaseOrderListCreateView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = PurchaseOrder.objects.all()
     serializer_class = serializers.PurchaseOrderSerializer
-    permission_classes = [IsAuthenticated, IsSeller]
+    permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSeller()]
+        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            return [IsAuthenticated(), IsSeller()]
+            return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
     
 class PurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = PurchaseOrder.objects.all()
     serializer_class = serializers.PurchaseOrderSerializer
-    permission_classes = [IsAuthenticated, IsSeller]
+    permission_classes = [IsAuthenticated, TenantModulePermission]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT"}:
-            return [IsAuthenticated(), IsSeller()]
+            return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
 
 class InvoiceListCreateView(generics.ListCreateAPIView):
