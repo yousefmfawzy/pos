@@ -28,8 +28,9 @@ services:
   
     # Health check configuration
     health_check:
-      http_path: "/api/health/"
-      initial_delay_seconds: 10
+      # http_path: "/api/health/"
+      http_path: "/"
+      initial_delay_seconds: 30
       period_seconds: 10
       timeout_seconds: 5
       success_threshold: 1
@@ -68,4 +69,3 @@ services:
         value: "True"
       - key: SECURE_PROXY_SSL_HEADER
         value: "HTTP_X_FORWARDED_PROTO,https"
-        
