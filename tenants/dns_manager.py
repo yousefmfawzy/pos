@@ -73,7 +73,7 @@ class HostingerDNSManager:
                 'name': subdomain,
                 'type': 'CNAME',
                 'ttl': 300,
-                'records': [{'content': 'pos-backend-mujwh.ondigitalocean.app'}]
+                'records': [{'content': 'seahorse-app-jeclw.ondigitalocean.app'}]
             }
             
             # Add new record to existing records
@@ -215,7 +215,7 @@ class CloudflareDNSManager:
             record_data = {
                 'type': 'CNAME',
                 'name': subdomain,
-                'content': 'pos-backend-mujwh.ondigitalocean.app',
+                'content': 'seahorse-app-jeclw.ondigitalocean.app',
                 'ttl': 300,
                 'proxied': True  # Enable Cloudflare proxy
             }

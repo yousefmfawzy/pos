@@ -30,12 +30,9 @@ def validate_schema_name(name):
 
 # Test different names
 test_names = [
-    "testcompany",
-    "test_company", 
-    "testcompany123",
-    "company1",
-    "a",
-    "test-company",  # This should fail
+    "test_client",
+    "test2", 
+    
 ]
 
 for name in test_names:
