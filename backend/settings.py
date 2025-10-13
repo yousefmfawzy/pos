@@ -49,7 +49,8 @@ SECRET_KEY = os.environ.get('SECRET_KEY', "django-insecure-x&-+4xjyn+j@#guk&)6^p
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
 # Base domain for tenant subdomains
-BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'detalls-sa.com')
+BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'posback.shop')
+CNAME_TARGET_HOST = os.environ.get('CNAME_TARGET_HOST', 'seahorse-app-jeclw.ondigitalocean.app')
 
 # Update ALLOWED_HOSTS to include your domain
 if ENVIRONMENT == 'production':
