@@ -3,8 +3,8 @@ import requests
 import json
 
 # Set environment variable directly
-os.environ['HOSTINGER_API_KEY'] = 'ZA1XbB6yAtbYNpXo2key688n5KGPe7aZGnvlTpBff7935e87'
-os.environ['BASE_DOMAIN'] = 'detalls-sa.com'
+os.environ['HOSTINGER_API_KEY'] = 'btGI4JDIOA1eMgF5Cd02XZPDKIWqWomSKLy2xdaM1a5867d1'
+os.environ['BASE_DOMAIN'] = 'posback.shop'
 
 def debug_dns_records():
     api_key = os.environ.get('HOSTINGER_API_KEY')

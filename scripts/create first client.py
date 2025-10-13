@@ -1,13 +1,13 @@
 # Create a test client tenant
 test_client = Tenant(
-    schema_name='test_client',
-    arabic_name='عميل تجريبي',
+    schema_name='test2',
+    arabic_name='عميلتجريبي',
     english_name='Test Client',
     Commercial_Record=67890,
     Activity_Type='تجارة عامة',
     Subscription_Price=99.00,
     Currency='SAR',
-    subdomain='test',
+    subdomain='test2',
     on_trial=True,
     is_active=True,
     no_users=3,
