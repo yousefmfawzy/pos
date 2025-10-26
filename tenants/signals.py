@@ -16,8 +16,9 @@ def create_tenant_domain_and_dns(sender, instance, created, **kwargs):
     if created:
         logger.info(f'Signal triggered for tenant creation: {instance.arabic_name} (subdomain: {instance.subdomain})')
         
-        base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
-        domain_name = f"{instance.subdomain}.{base_domain}"
+        # Use FRONTEND_DOMAIN for tenant subdomains instead of BASE_DOMAIN
+        frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
+        domain_name = f"{instance.subdomain}.{frontend_domain}"
         
         # Create Django domain record
         try:
@@ -36,15 +37,15 @@ def create_tenant_domain_and_dns(sender, instance, created, **kwargs):
             import traceback
             traceback.print_exc()
         
-        # Create DNS record
+        # Create DNS record - use 'frontend' type to point to Netlify
         dns_manager = get_dns_manager()
         if dns_manager:
             try:
-                success = dns_manager.create_subdomain_cname(instance.subdomain)
+                success = dns_manager.create_subdomain_cname(instance.subdomain, domain_type='frontend')
                 if success:
-                    logger.info(f'Successfully created DNS record for {instance.subdomain}.{base_domain}')
+                    logger.info(f'Successfully created DNS record for {instance.subdomain}.{frontend_domain}')
                 else:
-                    logger.error(f'Failed to create DNS record for {instance.subdomain}.{base_domain}')
+                    logger.error(f'Failed to create DNS record for {instance.subdomain}.{frontend_domain}')
             except Exception as e:
                 logger.error(f'Error creating DNS record: {e}')
                 import traceback

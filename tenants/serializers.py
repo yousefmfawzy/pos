@@ -136,9 +136,9 @@ class TenantSerializer(serializers.ModelSerializer):
 
         tenant = Tenant.objects.create(**validated_data)
         
-        # Ensure domain is created immediately
-        base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
-        domain_name = f"{tenant.subdomain}.{base_domain}"
+        # Use FRONTEND_DOMAIN instead of BASE_DOMAIN for tenant domains
+        frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
+        domain_name = f"{tenant.subdomain}.{frontend_domain}"
         
         try:
             with transaction.atomic():

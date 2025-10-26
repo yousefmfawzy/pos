@@ -52,6 +52,10 @@ DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'posback.shop')
 CNAME_TARGET_HOST = os.environ.get('CNAME_TARGET_HOST', 'seahorse-app-jeclw.ondigitalocean.app')
 
+# Frontend domain for creating tenant subdomains (Netlify frontend)
+FRONTEND_DOMAIN = os.environ.get('FRONTEND_DOMAIN', 'almohasseb.com')
+CNAME_TARGET_FRONTEND = os.environ.get('CNAME_TARGET_FRONTEND', 'pocsass.netlify.app')
+
 # Update ALLOWED_HOSTS to include your domain
 if ENVIRONMENT == 'production':
     ALLOWED_HOSTS = ['*'

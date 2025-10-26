@@ -16,7 +16,7 @@ class SubdomainManager:
     """
     
     def __init__(self):
-        self.base_domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
+        self.base_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
         self.dns_manager = get_dns_manager()
     
     def _is_valid_format(self, subdomain: str) -> bool:
@@ -225,7 +225,7 @@ class SubdomainManager:
             # Create DNS record
             if self.dns_manager:
                 try:
-                    dns_success = self.dns_manager.create_subdomain_cname(subdomain)
+                    dns_success = self.dns_manager.create_subdomain_cname(subdomain, domain_type='frontend')
                     result['dns_created'] = dns_success
                     if not dns_success:
                         result['errors'].append("DNS record creation failed")

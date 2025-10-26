@@ -7,15 +7,13 @@ from typing import Optional, Dict, Any
 logger = logging.getLogger(__name__)
 
 class HostingerDNSManager:
-    """
-    Manages DNS records through Hostinger API
-    Based on official documentation: https://developers.hostinger.com
-    """
+    """Manages DNS records through Hostinger API"""
     
     def __init__(self):
         self.api_key = os.environ.get('HOSTINGER_API_KEY')
         self.base_url = "https://developers.hostinger.com/api/dns/v1"
         self.domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
+        self.frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
         
     def _get_headers(self) -> Dict[str, str]:
         """Get API headers with authentication"""
@@ -46,26 +44,38 @@ class HostingerDNSManager:
             logger.error(f"Error getting DNS records: {e}")
             return None
     
-    def create_subdomain_cname(self, subdomain: str) -> bool:
+    def create_subdomain_cname(self, subdomain: str, domain_type: str = 'frontend') -> bool:
         """
-        Create a CNAME record for the subdomain using PUT /api/dns/v1/zones/{domain}
+        Create a CNAME record for the subdomain on either frontend or backend domain
+        
+        Args:
+            subdomain: The subdomain to create
+            domain_type: 'frontend' (for Netlify) or 'backend' (for API)
         """
         if not self.api_key:
             logger.warning("HOSTINGER_API_KEY not set, skipping DNS record creation")
             return False
+        
+        # Choose the right domain and target based on type
+        if domain_type == 'frontend':
+            target_domain = self.frontend_domain
+            target_host = getattr(settings, 'CNAME_TARGET_FRONTEND', 'pocsass.netlify.app')
+        else:
+            target_domain = self.domain
+            target_host = getattr(settings, 'CNAME_TARGET_BACKEND', 'seahorse-app-jeclw.ondigitalocean.app')
             
         try:
-            # Get existing DNS records
-            existing_records = self.get_dns_records()
+            # Get existing DNS records for the target domain
+            existing_records = self.get_dns_records_for_domain(target_domain)
             if existing_records is None:
-                logger.error("Failed to get existing DNS records")
+                logger.error(f"Failed to get existing DNS records for {target_domain}")
                 return False
             
             # Check if CNAME record already exists
             for record in existing_records:
                 if (record.get('type') == 'CNAME' and 
                     record.get('name') == subdomain):
-                    logger.info(f"CNAME record for {subdomain} already exists")
+                    logger.info(f"CNAME record for {subdomain} already exists on {target_domain}")
                     return True
             
             # Create new CNAME record following Hostinger API format
@@ -73,7 +83,7 @@ class HostingerDNSManager:
                 'name': subdomain,
                 'type': 'CNAME',
                 'ttl': 300,
-                'records': [{'content': 'seahorse-app-jeclw.ondigitalocean.app'}]
+                'records': [{'content': target_host}]
             }
             
             # Add new record to existing records
@@ -81,14 +91,11 @@ class HostingerDNSManager:
             
             # Try different payload formats based on API testing
             payloads_to_try = [
-                # Format 1: With overwrite parameter
                 {
                     'overwrite': False,
                     'zone': updated_records
                 },
-                # Format 2: Just the zone array
                 updated_records,
-                # Format 3: With overwrite true
                 {
                     'overwrite': True,
                     'zone': updated_records
@@ -97,15 +104,15 @@ class HostingerDNSManager:
             
             for i, payload in enumerate(payloads_to_try, 1):
                 try:
-                    logger.info(f"Trying payload format {i}...")
+                    logger.info(f"Trying payload format {i} for {subdomain}.{target_domain}...")
                     response = requests.put(
-                        f"{self.base_url}/zones/{self.domain}",
+                        f"{self.base_url}/zones/{target_domain}",
                         headers=self._get_headers(),
                         json=payload
                     )
                     
                     if response.status_code == 200:
-                        logger.info(f"Successfully created CNAME record for {subdomain}.{self.domain} using format {i}")
+                        logger.info(f"Successfully created CNAME record for {subdomain}.{target_domain} pointing to {target_host}")
                         return True
                     else:
                         logger.warning(f"Format {i} failed with status {response.status_code}: {response.text}")
@@ -114,11 +121,11 @@ class HostingerDNSManager:
                     logger.warning(f"Format {i} failed with exception: {e}")
                     continue
             
-            logger.error(f"All payload formats failed for {subdomain}")
+            logger.error(f"All payload formats failed for {subdomain} on {target_domain}")
             return False
             
         except Exception as e:
-            logger.error(f"Error creating CNAME record for {subdomain}: {e}")
+            logger.error(f"Error creating CNAME record for {subdomain} on {target_domain}: {e}")
             return False
     
     def delete_subdomain_cname(self, subdomain: str) -> bool:
@@ -168,6 +175,32 @@ class HostingerDNSManager:
         except Exception as e:
             logger.error(f"Error deleting CNAME record for {subdomain}: {e}")
             return False
+
+    def get_dns_records_for_domain(self, domain: str = None) -> Optional[list]:
+        """
+        Get all DNS records for a specific domain
+        """
+        if not self.api_key:
+            return None
+            
+        target_domain = domain or self.domain
+        
+        try:
+            response = requests.get(
+                f"{self.base_url}/zones/{target_domain}",
+                headers=self._get_headers()
+            )
+            response.raise_for_status()
+            
+            data = response.json()
+            if isinstance(data, list):
+                return data
+            else:
+                return data.get('zone', [])
+                
+        except Exception as e:
+            logger.error(f"Error getting DNS records for {target_domain}: {e}")
+            return None
 
 # Keep the Cloudflare manager as backup
 class CloudflareDNSManager:
