@@ -89,17 +89,49 @@ class Command(BaseCommand):
                     self.stdout.write(f'  - {suggestion}')
                 return
         
-        # Create subdomain
-        result = subdomain_manager.create_subdomain_for_tenant(tenant, subdomain)
+        # Create subdomain on frontend domain
+        frontend_result = subdomain_manager.create_subdomain_for_tenant(tenant, subdomain)
         
-        if result['success']:
-            self.stdout.write(self.style.SUCCESS(f'✓ Subdomain created successfully: {result["subdomain"]}.{settings.BASE_DOMAIN}'))
-            if result['dns_created']:
-                self.stdout.write('✓ DNS record created')
+        if frontend_result['success']:
+            self.stdout.write(self.style.SUCCESS(f'✓ Frontend subdomain created: {frontend_result["subdomain"]}.{settings.FRONTEND_DOMAIN}'))
+            if frontend_result['dns_created']:
+                self.stdout.write('  ✓ Frontend DNS record created')
             else:
-                self.stdout.write(self.style.WARNING('⚠ DNS record creation failed (check DNS API credentials)'))
+                self.stdout.write(self.style.WARNING('  ⚠ Frontend DNS record creation failed'))
         else:
-            self.stdout.write(self.style.ERROR(f'✗ Subdomain creation failed: {"; ".join(result["errors"])}'))
+            self.stdout.write(self.style.ERROR(f'✗ Frontend subdomain creation failed: {"; ".join(frontend_result["errors"])}'))
+        
+        # Create subdomain on backend domain
+        from tenants.dns_manager import get_dns_manager
+        backend_domain = getattr(settings, 'BASE_DOMAIN', 'posback.shop')
+        backend_domain_name = f"{tenant.subdomain}.{backend_domain}"
+        
+        try:
+            # Create backend domain record
+            backend_domain_obj, created = Domain.objects.get_or_create(
+                domain=backend_domain_name,
+                defaults={
+                    'tenant': tenant,
+                    'is_primary': True
+                }
+            )
+            
+            if created:
+                self.stdout.write(self.style.SUCCESS(f'✓ Backend domain created: {backend_domain_name}'))
+            else:
+                self.stdout.write(f'  Backend domain already exists: {backend_domain_name}')
+            
+            # Create backend DNS record
+            dns_manager = get_dns_manager()
+            if dns_manager:
+                backend_dns_created = dns_manager.create_subdomain_cname(tenant.subdomain, domain_type='backend')
+                if backend_dns_created:
+                    self.stdout.write('  ✓ Backend DNS record created')
+                else:
+                    self.stdout.write(self.style.WARNING('  ⚠ Backend DNS record creation failed'))
+            
+        except Exception as e:
+            self.stdout.write(self.style.ERROR(f'✗ Backend subdomain creation failed: {e}'))
     
     def list_tenants_without_subdomains(self):
         """List all tenants without subdomains"""

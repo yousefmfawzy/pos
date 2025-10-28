@@ -136,23 +136,59 @@ class TenantSerializer(serializers.ModelSerializer):
 
         tenant = Tenant.objects.create(**validated_data)
         
-        # Use FRONTEND_DOMAIN instead of BASE_DOMAIN for tenant domains
+        # Get both domain configurations
         frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
-        domain_name = f"{tenant.subdomain}.{frontend_domain}"
+        backend_domain = getattr(settings, 'BASE_DOMAIN', 'posback.shop')
+        
+        # Create domain records for both frontend and backend
+        domains_to_create = [
+            {
+                'domain': f"{tenant.subdomain}.{frontend_domain}",
+                'type': 'frontend',
+                'is_primary': False
+            },
+            {
+                'domain': f"{tenant.subdomain}.{backend_domain}",
+                'type': 'backend',
+                'is_primary': True
+            }
+        ]
         
         try:
             with transaction.atomic():
-                if not Domain.objects.filter(domain=domain_name).exists():
-                    domain = Domain.objects.create(
-                        domain=domain_name,
-                        tenant=tenant,
-                        is_primary=True
-                    )
-                    logger.info(f'Serializer: Created domain {domain_name} for tenant {tenant.arabic_name}')
-                else:
-                    logger.info(f'Serializer: Domain {domain_name} already exists for tenant {tenant.arabic_name}')
+                for domain_config in domains_to_create:
+                    domain_name = domain_config['domain']
+                    domain_type = domain_config['type']
+                    is_primary = domain_config['is_primary']
+                    
+                    # Create database domain record
+                    if not Domain.objects.filter(domain=domain_name).exists():
+                        domain = Domain.objects.create(
+                            domain=domain_name,
+                            tenant=tenant,
+                            is_primary=is_primary
+                        )
+                        logger.info(f'Serializer: Created {domain_type} domain {domain_name} for tenant {tenant.arabic_name}')
+                    else:
+                        logger.info(f'Serializer: {domain_type} domain {domain_name} already exists for tenant {tenant.arabic_name}')
+                    
+                    # Create DNS CNAME record via subdomain manager
+                    try:
+                        from .dns_manager import get_dns_manager
+                        dns_manager = get_dns_manager()
+                        if dns_manager:
+                            dns_created = dns_manager.create_subdomain_cname(tenant.subdomain, domain_type=domain_type)
+                            if dns_created:
+                                logger.info(f'Serializer: Created {domain_type} DNS CNAME for {tenant.subdomain}')
+                            else:
+                                logger.warning(f'Serializer: Failed to create {domain_type} DNS CNAME for {tenant.subdomain}')
+                        else:
+                            logger.warning('Serializer: DNS manager not configured (API key missing)')
+                    except Exception as dns_error:
+                        logger.error(f'Serializer: DNS creation error for {domain_type}: {dns_error}')
+                        
         except Exception as e:
-            logger.error(f'Serializer: Failed to create domain {domain_name} for tenant {tenant.arabic_name}: {e}')
+            logger.error(f'Serializer: Failed to create domains for tenant {tenant.arabic_name}: {e}')
             import traceback
             traceback.print_exc()
 
