@@ -15,8 +15,10 @@ services:
     internal_ports:
       - 8080
     build_command: pip install -r requirements.txt
-    run_command: python manage.py migrate_schemas --schema=public --fake tenants 0002 && bash start-web.sh
-  
+    run_command: |
+      python manage.py migrate_schemas --schema=public --fake tenants 0002
+      bash start-web.sh
+
     # Domain configuration for subdomain support
     routes:
       - domain: posback.shop
