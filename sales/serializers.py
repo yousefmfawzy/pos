@@ -1,5 +1,17 @@
 from rest_framework import serializers
-from .models import Product, Voucher, Supplier,OrderItem,Order,Returns_of_supplier,Receipt,PurchaseOrderItem,PurchaseOrder,Invoice,InvoiceItem
+from .models import (Product,
+                    Voucher, 
+                    Supplier,
+                    OrderItem,
+                    Order,
+                    Returns_of_supplier,
+                    Receipt,
+                    PurchaseOrderItem,
+                    PurchaseOrder,
+                    Invoice,
+                    InvoiceItem,
+                    SupplierReturn,
+                    CustomerReturn)
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta: 
@@ -151,7 +163,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice
         fields = [
-            'id', 'supplier', 'order_id', 'issue_date', 'due_date',
+            'id', 'supplier',  'issue_date', 'due_date',
             'status', 'payment_method', 'notes',
             'subtotal', 'tax', 'total',
             'items'
@@ -212,5 +224,92 @@ class VoucherSerializer(serializers.ModelSerializer):
         
         if v_type == "Expense" and (not data.get("category") or not data.get("recipient")):
             raise serializers.ValidationError("Category and Recipient are required for Expense Voucher.")
+
+        return data
+    
+class SupplierReturnSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = SupplierReturn
+        fields = ['order', 'product', 'quantity', 'reason']
+
+    def validate(self, data):
+        order = data["order"]
+        product = data["product"]
+        quantity = data["quantity"]
+
+        # check if order item exists
+        try:
+            order_item = OrderItem.objects.get(order=order, product=product)
+        except OrderItem.DoesNotExist:
+            raise serializers.ValidationError(
+                {"product": "This product does not belong to the specified order."}
+            )
+
+        # check if return quantity valid
+        if quantity > order_item.quantity:
+            raise serializers.ValidationError(
+                {"quantity": "Return quantity exceeds ordered quantity."}
+            )
+
+        return data
+
+class SupplierReturnSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupplierReturn
+        fields = ['order', 'product', 'quantity', 'reason']
+
+    def validate(self, data):
+        order = data['order']  # PurchaseOrder instance
+        product_item = data['product']  # PurchaseOrderItem instance
+        quantity = data['quantity']
+
+        # Check that the product belongs to this order
+        purchase_items = PurchaseOrderItem.objects.filter(
+            id=product_item.id,
+            purchase_order=order
+        )
+
+        if not purchase_items.exists():
+            raise serializers.ValidationError({
+                'product': 'This product does not belong to the specified order.'
+            })
+
+        purchase_order_item = purchase_items.first()
+
+        # Check return quantity
+        if quantity > purchase_order_item.quantity:
+            raise serializers.ValidationError({
+                'quantity': 'Return quantity exceeds ordered quantity.'
+            })
+
+        return data
+
+
+
+class CustomerReturnSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = CustomerReturn
+        fields = ['order', 'product', 'quantity', 'reason']
+
+    def validate(self, data):
+        order = data["order"]
+        product = data["product"]
+        quantity = data["quantity"]
+
+        # check if order item exists
+        try:
+            order_item = OrderItem.objects.get(order=order, product=product)
+        except OrderItem.DoesNotExist:
+            raise serializers.ValidationError(
+                {"product": "This product does not belong to the specified order."}
+            )
+
+        # check if return quantity valid
+        if quantity > order_item.quantity:
+            raise serializers.ValidationError(
+                {"quantity": "Return quantity exceeds ordered quantity."}
+            )
 
         return data

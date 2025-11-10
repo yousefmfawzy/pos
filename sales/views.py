@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated 
-from .models import Product,Voucher, Returns_of_supplier,Supplier,Order,Receipt,PurchaseOrder,Invoice
+from .models import Product,Voucher, Returns_of_supplier,Supplier,Order,Receipt,PurchaseOrder,Invoice,SupplierReturn,OrderItem,PurchaseOrderItem
 from . import serializers
 from tenantusers.permissions import IsSeller,IsSellerOrManager,TenantModulePermission
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -33,16 +33,39 @@ class ProductCreateListView(generics.ListCreateAPIView):
     
 #--------------------------------------(product details)----------------------------------------
     
-class productDetailView(generics.RetrieveUpdateDestroyAPIView):
+
+class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = Product.objects.all()
     serializer_class = serializers.ProductSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
+
+    def get_queryset(self):
+        return Product.objects.all()
 
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT"}:
             return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
+
+    def get_object(self):
+
+        lookup_value = self.kwargs.get("lookup")
+
+        # Try numeric lookup
+        if lookup_value.isdigit():
+            # Try ID first
+            product = Product.objects.filter(id=int(lookup_value)).first()
+            if not product:
+                # Try barcode if not found by ID
+                product = Product.objects.filter(barcode=int(lookup_value)).first()
+        else:
+            # Try name if not numeric
+            product = Product.objects.filter(name__iexact=lookup_value).first()
+
+        if not product:
+            raise generics.Http404("Product not found")
+
+        return product
 
 
     
@@ -215,6 +238,183 @@ class VoucherDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Voucher.objects.all()
     serializer_class = serializers.VoucherSerializer
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
+    def get_permissions(self):
+        if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
+            return [IsAuthenticated(), IsSellerOrManager()]
+        return super().get_permissions()
+    
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import OrderItem, Product, SupplierReturn, Order
+from .serializers import SupplierReturnSerializer
+
+class SupplierReturnMultipleView(APIView):
+
+    def post(self, request):
+        returns_data = request.data.get("returns", [])
+        if not returns_data:
+            return Response(
+                {"error": "No return data provided."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        results = []
+
+        for item in returns_data:
+            serializer = SupplierReturnSerializer(data=item)
+            if serializer.is_valid():
+                data = serializer.validated_data
+                order = data['order']
+                product_item = data['product']
+                quantity = data['quantity']
+
+                # Fetch the purchase order item safely
+                purchase_order_item = PurchaseOrderItem.objects.get(
+                    id=product_item.id,
+                    purchase_order=order
+                )
+
+                # Create the return record
+                supplier_return = serializer.save()
+
+                # Update order item quantity
+                purchase_order_item.quantity -= quantity
+                if purchase_order_item.quantity <= 0:
+                    purchase_order_item.delete()
+                else:
+                    purchase_order_item.save()
+
+                
+
+                results.append({
+                    "order_id": order.id,
+                    "product_id": product_item.id,
+                    "status": "success",
+                    "new_order_quantity": purchase_order_item.quantity if purchase_order_item.id else 0,
+                    
+                })
+
+            else:
+                results.append({
+                    "status": "failed",
+                    "errors": serializer.errors
+                })
+
+        return Response({"results": results}, status=status.HTTP_200_OK)
+
+
+
+class supplierreturnlist(generics.ListAPIView):
+    authentication_classes = [TenantJWTAuthentication]
+    queryset = SupplierReturn.objects.all()
+    serializer_class = serializers.SupplierReturnSerializer
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
+    def get_permissions(self):
+        if self.request.method in {"GET"}:
+            return [IsAuthenticated(), IsSellerOrManager()]
+        return super().get_permissions()
+    
+class supplierreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+    authentication_classes = [TenantJWTAuthentication]
+    queryset = SupplierReturn.objects.all()
+    serializer_class = serializers.SupplierReturnSerializer
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
+    def get_permissions(self):
+        if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
+            return [IsAuthenticated(), IsSellerOrManager()]
+        return super().get_permissions()
+    
+
+#=================================================================================
+class costReturnMultipleProductsView(APIView):
+
+    def post(self, request):
+        returns_data = request.data.get("returns", [])
+        if not returns_data:
+            return Response(
+                {"error": "No return data provided."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        results = []
+
+        for item in returns_data:
+            serializer = serializers.CustomerReturnSerializer(data=item)
+            if serializer.is_valid():
+                data = serializer.validated_data
+                order = data["order"]
+                product = data["product"]
+                quantity = data["quantity"]
+
+                # Get the order item
+                try:
+                    order_item = OrderItem.objects.get(order=order, product=product)
+                except OrderItem.DoesNotExist:
+                    results.append({
+                        "order_id": order.id,
+                        "product_id": product.id,
+                        "status": "failed",
+                        "error": "Product not found in this order."
+                    })
+                    continue
+
+                # Check that return quantity doesn’t exceed available quantity
+                if quantity > order_item.quantity:
+                    results.append({
+                        "order_id": order.id,
+                        "product_id": product.id,
+                        "status": "failed",
+                        "error": "Return quantity exceeds ordered quantity."
+                    })
+                    continue
+
+                # Create return record
+                customer_return = serializer.save()  # creates SupplierReturn instance
+
+                # Update order item quantity
+                order_item.quantity -= quantity
+                if order_item.quantity == 0:
+                    order_item.delete()  # optionally remove fully returned items
+                else:
+                    order_item.save()
+
+                # Update product stock
+                product.min_stock += quantity
+                product.save()
+
+                results.append({
+                    "order_id": order.id,
+                    "product_id": product.id,
+                    "status": "success",
+                    "new_order_quantity": order_item.quantity if order_item.id else 0,
+                    "new_min_stock": product.min_stock
+                })
+            else:
+                results.append({
+                    "status": "failed",
+                    "errors": serializer.errors
+                })
+
+        return Response({"results": results}, status=status.HTTP_200_OK)
+
+class customerreturnlist(generics.ListAPIView):
+    authentication_classes = [TenantJWTAuthentication]
+    queryset = SupplierReturn.objects.all()
+    serializer_class = serializers.CustomerReturnSerializer
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
+    def get_permissions(self):
+        if self.request.method in {"GET"}:
+            return [IsAuthenticated(), IsSellerOrManager()]
+        return super().get_permissions()
+    
+class customerreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+    authentication_classes = [TenantJWTAuthentication]
+    queryset = SupplierReturn.objects.all()
+    serializer_class = serializers.CustomerReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:

@@ -44,10 +44,10 @@ class TenantSerializer(serializers.ModelSerializer):
             "id",
             "arabic_name",
             "english_name",
-            "Commercial_Record",
+            
             "subdomain",
             "subdomain_auto_generated",
-            "Subscription_Price",
+            
             "Currency",
             "Start_Date",
             "End_Date",
@@ -86,10 +86,7 @@ class TenantSerializer(serializers.ModelSerializer):
         if not is_partial:
             if not attrs.get('arabic_name'):
                 raise serializers.ValidationError({"arabic_name": "Arabic name is required."})
-            if not attrs.get('Commercial_Record'):
-                raise serializers.ValidationError({"Commercial_Record": "Commercial Record is required."})
-            if not attrs.get('Subscription_Price'):
-                raise serializers.ValidationError({"Subscription_Price": "Subscription Price is required."})
+            
 
         if attrs.get('on_trial') == False:
             if not attrs.get('End_Date') and not attrs.get('Start_Date'):
@@ -104,6 +101,9 @@ class TenantSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Start date must be in the future or today.")
         return attrs
     def validate_enddate(self, attrs):
+        if attrs['on_trial'] == False:
+            if attrs['enddate'] is None:
+                raise serializers.ValidationError("End date is required when not on trial.")
         if attrs['enddate'] < attrs['startdate']:
             raise serializers.ValidationError("End date must be after start date.")
         if attrs['enddate'] < date.today():

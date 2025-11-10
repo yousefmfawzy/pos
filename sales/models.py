@@ -47,7 +47,7 @@ class Product(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     image = models.ImageField(upload_to='items/', blank=True)
     product_no = models.IntegerField(blank = True, null=True)
-    barcode = models.CharField(max_length=255,blank=True)
+    barcode = models.IntegerField(blank=True ,null=True,unique=True)
     current_stock = models.IntegerField()
     min_stock = models.IntegerField()
     unit_size = models.DecimalField(max_digits=10, decimal_places=2)
@@ -139,6 +139,7 @@ class PurchaseOrderItem(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    barcode = models.IntegerField(blank=True, null=True,unique=True)
 
     def save(self, *args, **kwargs):
         self.subtotal = self.quantity * self.unit_price
@@ -165,7 +166,7 @@ class Invoice(models.Model):
     ]
 
     supplier = models.ForeignKey("Supplier", on_delete=models.CASCADE, related_name="invoices")
-    order_id = models.CharField(max_length=100)
+    order_id = models.CharField(max_length=100, blank=True, null=True)
     issue_date = models.DateField(default=timezone.now)
     due_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
@@ -251,9 +252,28 @@ class Voucher(models.Model):
     def __str__(self):
         return f"{self.voucher_type} Voucher {self.voucher_number} - {self.amount}"
 
+class SupplierReturn (models.Model):
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE)
+    product = models.ForeignKey(PurchaseOrderItem, on_delete=models.CASCADE)
+    quantity = models.PositiveIntegerField()
+    return_date = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField(blank=True, null=True)
 
 
+    def __str__(self):
+        return f"Return on {self.return_date}"
+    
 
+class CustomerReturn (models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    quantity = models.PositiveIntegerField()
+    return_date = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField(blank=True, null=True)
+
+
+    def __str__(self):
+        return f"Return on {self.return_date}"
 
 
 

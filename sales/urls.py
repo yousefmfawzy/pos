@@ -3,7 +3,7 @@ from . import views
 urlpatterns = [
     
     path('products/',views.ProductCreateListView.as_view()),
-    path('products/<int:pk>/',views.productDetailView.as_view()),
+    path('products/<str:lookup>/',views.ProductDetailView.as_view()),
     path('orders/',views.orderCreateListView.as_view()),
     path('orders/<int:pk>/',views.orderDetailView.as_view()),
     path('receipts/',views.Receiptcraetelistview.as_view()),
@@ -18,6 +18,12 @@ urlpatterns = [
     path('returns/<int:pk>/',views.ReturnDetailView.as_view()),
     path('vouchers/',views.VoucherCreateListView.as_view()),
     path('vouchers/<int:pk>/',views.VoucherDetailView.as_view()),
+    path("supreturns/", views.SupplierReturnMultipleView.as_view(), name="return-multiple-products"),
+    path('supplierreturns/',views.supplierreturnlist.as_view()),
+    path('supplierreturns/<int:pk>/',views.supplierreturnDetailView.as_view()),
+    path("costreturns/", views.costReturnMultipleProductsView.as_view(), name="cost-return-multiple-products"),
+    path('customerreturns/',views.customerreturnlist.as_view()),
+    path('customerreturns/<int:pk>/',views.customerreturnDetailView.as_view()),
 
 
 

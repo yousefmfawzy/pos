@@ -17,10 +17,10 @@ def default_extra_data():
 class Tenant(TenantMixin):
     arabic_name = models.CharField(max_length=100)
     english_name = models.CharField(max_length=100, blank=True)
-    Commercial_Record = models.IntegerField()
+    Commercial_Record = models.IntegerField(blank=True, null=True)
     Activity_Type = models.CharField(max_length=50, blank=True)
-    Subscription_Price = models.DecimalField(max_digits=10, decimal_places=2)
-    Currency = models.CharField(max_length=10, default="SAR")
+    Subscription_Price = models.DecimalField(max_digits=10, decimal_places=2,blank=True, null=True)
+    Currency = models.CharField(max_length=10,choices=[('SAR', 'Saudi Riyal'), ('USD', 'US Dollar'), ('EUR', 'Euro'),('EGP','Egyption pound'),('Dinar','Dinar')], default='SAR')
     subdomain = models.CharField(max_length=255, unique=True)
     Start_Date = models.DateField(auto_now_add=True, blank=True, null=True)
     End_Date = models.DateField(blank=True, null=True)
@@ -69,10 +69,10 @@ class Client(models.Model):
         related_name="clients",
         on_delete=models.CASCADE,
     )
-    arabic_name = models.CharField(max_length=255)
+    arabic_name = models.CharField(max_length=255, blank=True, null=True)
     english_name = models.CharField(max_length=255, blank=True)
     email = models.EmailField(unique=True, blank=True)
-    phone = models.CharField(max_length=20)
+    phone = models.CharField(max_length=20, blank=True, null=True)
 
     def __str__(self):
         return f"{self.arabic_name} ({self.tenant.subdomain})"

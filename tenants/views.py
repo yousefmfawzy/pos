@@ -45,132 +45,159 @@ class DominListCreateView(generics.ListCreateAPIView):
     serializer_class = serializers.DomainSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+
+
+Tenant = get_tenant_model()
+
+
 class CreateClientFromSaaS(APIView):
+    """
+    Create a client inside a tenant schema (from SaaS admin).
+    """
+
     def post(self, request, *args, **kwargs):
         schema_name = request.data.get("schema")
-        if not schema_name:
-            return Response({"error": "schema is required"}, status=400)
+        required_fields = ["arabic_name", "english_name", "email", "phone"]
 
-        # 1) Get the tenant from PUBLIC schema
-        TenantModel = get_tenant_model()
+        # ✅ Validate schema name
+        if not schema_name:
+            return Response({"error": "schema is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # ✅ Validate required fields
+        missing = [f for f in required_fields if f not in request.data]
+        if missing:
+            return Response({"error": f"Missing fields: {', '.join(missing)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # ✅ Step 1: Get tenant
         try:
             with schema_context(get_public_schema_name()):
-                tenant = TenantModel.objects.get(schema_name=schema_name)
-        except TenantModel.DoesNotExist:
-            return Response({"error": f"schema '{schema_name}' not found"}, status=404)
+                tenant = Tenant.objects.get(schema_name=schema_name)
+        except Tenant.DoesNotExist:
+            return Response({"error": f"Tenant '{schema_name}' not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        # 2) Create the client INSIDE the tenant schema, and set tenant/tenant_id
+        # ✅ Step 2: Create client inside tenant schema
         try:
             with schema_context(schema_name):
-                user = Client.objects.create(
-                    tenant_id=tenant.id,           # or tenant=tenant if your FK allows it
+                client = Client.objects.create(
+                    tenant_id=tenant.id,
                     arabic_name=request.data["arabic_name"],
                     english_name=request.data["english_name"],
                     email=request.data["email"],
                     phone=request.data["phone"],
                 )
-            return Response({"status": "created", "id": user.id}, status=201)
+
+            return Response(
+                {
+                    "message": f"Client created successfully in tenant '{schema_name}'",
+                    "id": client.id,
+                    "tenant_id": tenant.id,
+                },
+                status=status.HTTP_201_CREATED,
+            )
 
         except Exception as e:
-            return Response({"error": str(e)}, status=500)
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+# ================================================================
+# 📋 LIST CLIENTS
+# ================================================================
 @api_view(["GET"])
-@permission_classes([IsAdminUser])  # only SaaS admins
-def list_Clients(request):
-    schema_name = request.query_params.get("schema")
+@permission_classes([IsAdminUser])
+def list_clients(request):
+    tenant = request.query_params.get("tenant")
+    if not tenant:
+        return Response({"error": "tenant_id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-    if not schema_name:
-        return Response({"error": "schema is required"}, status=status.HTTP_400_BAD_REQUEST)
+    clients = Client.objects.filter(tenant=tenant)
+    serializer = serializers.ClientSerializer(clients, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
 
-    try:
-        # check if tenant exists in public schema
-        tenant = Tenant.objects.get(schema_name=schema_name)
-    except Tenant.DoesNotExist:
+# ================================================================
+# 👁️ RETRIEVE ONE CLIENT
+# ================================================================
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def retrieve_client(request, client_id):
+    tenant = request.query_params.get("tenant")
+    if not tenant:
+        return Response({"error": "tenant_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+    client = Client.objects.filter(tenant=tenant, id=client_id).first()
+    if not client:
+        return Response({"error": "Client not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    serializer = serializers.ClientSerializer(client)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+# ================================================================
+# ✏️ CREATE CLIENT
+# ================================================================
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def create_client(request):
+    tenant = request.data.get("tenant")
+    required_fields = ["arabic_name", "english_name", "email", "phone"]
+
+    if not tenant:
+        return Response({"error": "tenant_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+    missing = [f for f in required_fields if f not in request.data]
+    if missing:
+        return Response({"error": f"Missing fields: {', '.join(missing)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+    # تحقق من وجود tenant
+    tenant = Tenant.objects.filter(id=tenant).first()
+    if not tenant:
         return Response({"error": "Tenant not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    try:
-        with schema_context(schema_name):
+    client = Client.objects.create(
+        tenant=tenant,
+        arabic_name=request.data["arabic_name"],
+        english_name=request.data["english_name"],
+        email=request.data["email"],
+        phone=request.data["phone"],
+    )
 
-            clients = Client.objects.filter()
-            serializer = serializers.ClientSerializer(clients, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+    serializer = serializers.ClientSerializer(client)
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
 
+# ================================================================
+# ✏️ UPDATE CLIENT
+# ================================================================
 @api_view(["PUT", "PATCH"])
 @permission_classes([IsAdminUser])
-def update_Clients(request, user_id):
-    schema_name = request.query_params.get("schema")
+def update_client(request, client_id):
+    tenant = request.data.get("tenant")
+    if not tenant:
+        return Response({"error": "tenant_id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-    if not schema_name:
-        return Response({"error": "schema is required"}, status=status.HTTP_400_BAD_REQUEST)
+    client = Client.objects.filter(tenant=tenant, id=client_id).first()
+    if not client:
+        return Response({"error": "Client not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    try:
-        tenant = Tenant.objects.get(schema_name=schema_name)
-    except Tenant.DoesNotExist:
-        return Response({"error": "Tenant not found"}, status=status.HTTP_404_NOT_FOUND)
+    serializer = serializers.ClientSerializer(client, data=request.data, partial=True)
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    with schema_context(schema_name):
-        try:
-            user = Client.objects.get(id=user_id)
-        except Client.DoesNotExist:
-            return Response({"error": "client not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = serializers.ClientSerializer(user, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    
+# ================================================================
+# ❌ DELETE CLIENT
+# ================================================================
 @api_view(["DELETE"])
 @permission_classes([IsAdminUser])
-def delete_Client(request, user_id):
-    schema_name = request.query_params.get("schema")
+def delete_client(request, client_id):
+    tenant = request.query_params.get("tenant")
+    if not tenant:
+        return Response({"error": "tenant_id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-    if not schema_name:
-        return Response({"error": "schema is required"}, status=status.HTTP_400_BAD_REQUEST)
+    client = Client.objects.filter(tenant=tenant, id=client_id).first()
+    if not client:
+        return Response({"error": "Client not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    try:
-        tenant = Tenant.objects.get(schema_name=schema_name)
-    except Tenant.DoesNotExist:
-        return Response({"error": "Tenant not found"}, status=status.HTTP_404_NOT_FOUND)
-
-    with schema_context(schema_name):
-        try:
-            user = Client.objects.get(id=user_id)
-        except Client.DoesNotExist:
-            return Response({"error": "client not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        user.delete()
-        return Response({"message": "client deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
-
-
-@api_view(["GET"])
-@permission_classes([IsAdminUser])
-def retrive_one_client(request, user_id):
-    schema_name = request.query_params.get("schema")
-
-    if not schema_name:
-        return Response({"error": "schema is required"}, status=status.HTTP_400_BAD_REQUEST)
-
-    try:
-        tenant = Tenant.objects.get(schema_name=schema_name)
-    except Tenant.DoesNotExist:
-        return Response({"error": "Tenant not found"}, status=status.HTTP_404_NOT_FOUND)
-
-    with schema_context(schema_name):
-        try:
-            user = Client.objects.get(id=user_id)
-        except Client.DoesNotExist:
-            return Response({"error": "client not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        serializer = serializers.ClientSerializer(user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-
-
-
+    client.delete()
+    return Response({"message": "Client deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
