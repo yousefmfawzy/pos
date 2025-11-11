@@ -16,7 +16,8 @@ services:
       - 8080
     build_command: pip install -r requirements.txt
     run_command: |
-      python manage.py migrate_schemas --schema=public --fake tenants 0002
+      python manage.py migrate tenants 0002 --fake
+      python manage.py migrate_schemas --shared
       bash start-web.sh
 
     # Domain configuration for subdomain support
