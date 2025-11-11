@@ -220,23 +220,18 @@ WSGI_APPLICATION = "backend.wsgi.application"
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 # Database configuration based on environment
 if ENVIRONMENT == 'production':
-    # Production database configuration
-    database_url = os.environ.get('DATABASE_URL')
-    if not database_url or not database_url.strip():
-        raise ValueError("DATABASE_URL environment variable is required in production but is empty or not set")
-    
     DATABASES = {
-        'default': dj_database_url.parse(
-            database_url,
-            conn_max_age=600,
-            conn_health_checks=True,
-        )
-    }
-    # Override the database engine for django-tenants
-    DATABASES['default']['ENGINE'] = 'django_tenants.postgresql_backend'
-    # Add SSL configuration for production
-    DATABASES['default']['OPTIONS'] = {
-        'sslmode': 'require',
+        'default': {
+            'ENGINE': 'django_tenants.postgresql_backend',
+            'NAME':  os.environ.get('DB_NAME','defaultdb'),
+            'USER': os.environ.get('DB_USER', 'doadmin'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', 'AVNS_KczwqokwkaSvveYjEq0'),  # better: keep password in env var
+            'HOST': os.environ.get('DB_HOST', 'db-postgresql-fra1-87684-do-user-26713095-0.m.db.ondigitalocean.com'),
+            'PORT': os.environ.get('DB_PORT', '25060') ,
+            'OPTIONS': {
+                'sslmode': 'require',
+            },
+        }
     }
 
 else:
