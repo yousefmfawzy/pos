@@ -221,7 +221,7 @@ WSGI_APPLICATION = "backend.wsgi.application"
 # Database configuration based on environment
 if ENVIRONMENT == 'production':
     # Production database configuration
-    database_url = os.environ.get('DB_HOST')
+    database_url = os.environ.get('DATABASE_URL')
     if not database_url or not database_url.strip():
         raise ValueError("DATABASE_URL environment variable is required in production but is empty or not set")
     
