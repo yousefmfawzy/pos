@@ -44,7 +44,8 @@ class TenantSerializer(serializers.ModelSerializer):
             "id",
             "arabic_name",
             "english_name",
-            
+            "Subscription_Price",
+            "Commercial_Record",
             "subdomain",
             "subdomain_auto_generated",
             
