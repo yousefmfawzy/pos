@@ -48,7 +48,6 @@ class AddTenantUserSerializer(serializers.ModelSerializer):
 
 
 
-
 class TenantUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = TenantUser
@@ -67,6 +66,21 @@ class TenantUserSerializer(serializers.ModelSerializer):
         user.set_password(validated_data['password'])
         user.save()
         return user
+
+    def update(self, instance, validated_data):
+        # Handle password separately if provided
+        password = validated_data.pop('password', None)
+        
+        # Update other fields
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        
+        # Hash password if provided
+        if password is not None:
+            instance.set_password(password)
+        
+        instance.save()
+        return instance
 
 
 class TenantUserLoginSerializer(serializers.Serializer):
