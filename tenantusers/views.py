@@ -81,15 +81,23 @@ def _tenant_expiry_state(tenant):
 def login(request):
     email = request.data.get("email")
     password = request.data.get("password")
+    
+    # Add debug logging
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"Login attempt for email: {email}")
+    logger.info(f"Current schema: {connection.schema_name}")
+    logger.info(f"Tenant: {getattr(request, 'tenant', None)}")
 
     if not email or not password:
         return Response({"detail": "Email and password required", "code": "BAD_REQUEST"},
                         status=status.HTTP_400_BAD_REQUEST)
 
-    # Avoid username/email enumeration: keep generic messages
     try:
         user = TenantUser.objects.get(email=email)
+        logger.info(f"User found: {user.email}, ID: {user.id}")
     except TenantUser.DoesNotExist:
+        logger.warning(f"User not found for email: {email} in schema: {connection.schema_name}")
         return Response({"detail": "Invalid credentials", "code": "INVALID_CREDENTIALS"},
                         status=status.HTTP_401_UNAUTHORIZED)
 
