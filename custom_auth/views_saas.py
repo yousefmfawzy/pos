@@ -242,13 +242,17 @@ class CreateTenantUserFromSaaS(APIView):
                     tenant.no_users -= 1
                     tenant.save(update_fields=["no_users"])
 
+                    # Create user first, then set password properly
                     user = TenantUser.objects.create(
                         username=request.data["username"],
                         email=request.data["email"],
-                        password=make_password(request.data["password"]), 
                         role=request.data.get("role", "user"),
                         is_active=True,
                     )
+                    # Use set_password() which is the proper Django way for AbstractBaseUser
+                    user.set_password(request.data["password"])
+                    user.save()
+                    
                     return Response({"status": "created", "id": user.id}, status=201)
                 else: 
                     return Response({"error": "number of users is exceeded"}, status=400)
