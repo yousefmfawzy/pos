@@ -6,7 +6,7 @@ class Customer (models.Model):
     customer_name = models.CharField(max_length=100, blank=True, null=True)
     customer_email = models.EmailField(max_length=100, blank=True, null=True)
     customer_phone = models.IntegerField()
-    customer_address = models.CharField(max_length=100)
+    customer_address = models.CharField(max_length=100, blank=True, null=True)
     customer_BD = models.DateField(blank = True,null=True)
     connect_way = models.CharField(max_length=100,blank = True)
     status = models.CharField(max_length=100,choices=[('active','Active'),('inactive','InActive')],blank = True)

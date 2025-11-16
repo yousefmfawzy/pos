@@ -10,6 +10,7 @@ class customerSerializers (serializers.ModelSerializer):
         extra_kwargs = {
             'customer_name': {'required': False, 'allow_blank': True},
             'customer_email': {'required': False, 'allow_blank': True},
+            'customer_address': {'required': False, 'allow_blank': True},
         }
         
 class InvoiceItemSerializer(serializers.ModelSerializer):
