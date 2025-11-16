@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS System - Entity Relationship Diagram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .legend {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .legend h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .color-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+        
+        .shared { background: #e3f2fd; }
+        .tenant { background: #fff3e0; }
+        .sales { background: #e8f5e9; }
+        .customer { background: #fce4ec; }
+        .auth { background: #f3e5f5; }
+        
+        .erd-container {
+            position: relative;
+            width: 100%;
+            min-height: 800px;
+            background: #fafafa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: auto;
+            padding: 40px;
+        }
+        
+        .entity {
+            position: absolute;
+            background: white;
+            border: 3px solid #333;
+            border-radius: 8px;
+            min-width: 200px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            cursor: move;
+        }
+        
+        .entity-header {
+            background: #333;
+            color: white;
+            padding: 12px 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+            border-radius: 5px 5px 0 0;
+            text-align: center;
+        }
+        
+        .entity.shared .entity-header { background: #2196f3; }
+        .entity.tenant .entity-header { background: #ff9800; }
+        .entity.sales .entity-header { background: #4caf50; }
+        .entity.customer .entity-header { background: #e91e63; }
+        .entity.auth .entity-header { background: #9c27b0; }
+        
+        .entity-fields {
+            padding: 10px;
+        }
+        
+        .field {
+            padding: 6px 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        
+        .field:last-child {
+            border-bottom: none;
+        }
+        
+        .field-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .field-type {
+            color: #666;
+            font-size: 0.85em;
+            font-style: italic;
+        }
+        
+        .field.pk {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        
+        .field.fk {
+            color: #1976d2;
+        }
+        
+        .relationship {
+            position: absolute;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .relationship-line {
+            stroke: #666;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        
+        .relationship-label {
+            fill: #333;
+            font-size: 12px;
+            font-weight: bold;
+            background: white;
+            padding: 2px 4px;
+        }
+        
+        .svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        /* Layout sections */
+        .section-title {
+            position: absolute;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #555;
+            background: rgba(255,255,255,0.9);
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 2px dashed #999;
+        }
+        
+        .controls {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 0 5px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>POS System - Entity Relationship Diagram</h1>
+        <p class="subtitle">Multi-Tenant Point of Sale System Database Schema</p>
+        
+        <div class="legend">
+            <h2>Legend</h2>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="color-box shared"></div>
+                    <span><strong>Shared Schema</strong> - Multi-tenant shared data</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box tenant"></div>
+                    <span><strong>Tenant Schema</strong> - Tenant-specific users</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box sales"></div>
+                    <span><strong>Sales Module</strong> - Products, Orders, Suppliers</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box customer"></div>
+                    <span><strong>Customer Module</strong> - Customers & Invoices</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box auth"></div>
+                    <span><strong>Authentication</strong> - User management</span>
+                </div>
+                <div class="legend-item">
+                    <span style="color: #d32f2f; font-weight: bold;">PK</span>
+                    <span>Primary Key</span>
+                </div>
+                <div class="legend-item">
+                    <span style="color: #1976d2; font-weight: bold;">FK</span>
+                    <span>Foreign Key</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" onclick="resetView()">Reset View</button>
+            <button class="btn" onclick="toggleLabels()">Toggle Field Types</button>
+        </div>
+        
+        <div class="erd-container" id="erdContainer">
+            <svg class="svg-container" id="relationshipSvg">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                    </marker>
+                </defs>
+            </svg>
+            
+            <!-- Section Titles -->
+            <div class="section-title" style="top: 20px; left: 50px;">Shared Schema</div>
+            <div class="section-title" style="top: 20px; left: 500px;">Authentication</div>
+            <div class="section-title" style="top: 350px; left: 50px;">Tenant Schema</div>
+            <div class="section-title" style="top: 350px; left: 500px;">Sales Module</div>
+            <div class="section-title" style="top: 350px; left: 1100px;">Customer Module</div>
+            
+            <!-- SHARED SCHEMA ENTITIES -->
+            <div class="entity shared" style="top: 60px; left: 50px;">
+                <div class="entity-header">Tenant</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">arabic_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">english_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">subdomain</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">Commercial_Record</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">Currency</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">on_trial</span> <span class="field-type">Boolean</span></div>
+                    <div class="field"><span class="field-name">is_active</span> <span class="field-type">Boolean</span></div>
+                    <div class="field"><span class="field-name">Start_Date</span> <span class="field-type">Date</span></div>
+                    <div class="field"><span class="field-name">End_Date</span> <span class="field-type">Date</span></div>
+                    <div class="field"><span class="field-name">modules_enabled</span> <span class="field-type">JSONField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity shared" style="top: 60px; left: 300px;">
+                <div class="entity-header">Domain</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">tenant_id</span> <span class="field-type">(FK → Tenant)</span></div>
+                    <div class="field"><span class="field-name">domain</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">is_primary</span> <span class="field-type">Boolean</span></div>
+                </div>
+            </div>
+            
+            <div class="entity shared" style="top: 60px; left: 550px;">
+                <div class="entity-header">Client</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">tenant_id</span> <span class="field-type">(FK → Tenant)</span></div>
+                    <div class="field"><span class="field-name">arabic_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">english_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">email</span> <span class="field-type">EmailField (unique)</span></div>
+                    <div class="field"><span class="field-name">phone</span> <span class="field-type">CharField</span></div>
+                </div>
+            </div>
+            
+            <!-- AUTHENTICATION ENTITIES -->
+            <div class="entity auth" style="top: 60px; left: 850px;">
+                <div class="entity-header">SaasUser</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">email</span> <span class="field-type">EmailField (unique)</span></div>
+                    <div class="field"><span class="field-name">username</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">password</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">is_admin</span> <span class="field-type">Boolean</span></div>
+                    <div class="field"><span class="field-name">is_active</span> <span class="field-type">Boolean</span></div>
+                    <div class="field"><span class="field-name">is_superuser</span> <span class="field-type">Boolean</span></div>
+                </div>
+            </div>
+            
+            <div class="entity auth" style="top: 60px; left: 1100px;">
+                <div class="entity-header">RefreshTokenStore</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">user_id</span> <span class="field-type">(FK → SaasUser)</span></div>
+                    <div class="field"><span class="field-name">token</span> <span class="field-type">TextField</span></div>
+                    <div class="field"><span class="field-name">created_at</span> <span class="field-type">DateTime</span></div>
+                </div>
+            </div>
+            
+            <!-- TENANT SCHEMA ENTITIES -->
+            <div class="entity tenant" style="top: 390px; left: 50px;">
+                <div class="entity-header">TenantUser</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">username</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">email</span> <span class="field-type">EmailField (unique)</span></div>
+                    <div class="field"><span class="field-name">password</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">f_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">l_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">phone</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">role</span> <span class="field-type">CharField (choices)</span></div>
+                    <div class="field"><span class="field-name">is_active</span> <span class="field-type">Boolean</span></div>
+                </div>
+            </div>
+            
+            <div class="entity tenant" style="top: 390px; left: 300px;">
+                <div class="entity-header">tenRefreshTokenStore</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">user_id</span> <span class="field-type">(FK → TenantUser)</span></div>
+                    <div class="field"><span class="field-name">token</span> <span class="field-type">TextField</span></div>
+                    <div class="field"><span class="field-name">created_at</span> <span class="field-type">DateTime</span></div>
+                </div>
+            </div>
+            
+            <div class="entity tenant" style="top: 600px; left: 50px;">
+                <div class="entity-header">Branch</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">contact_email</span> <span class="field-type">EmailField</span></div>
+                    <div class="field"><span class="field-name">contact_phone</span> <span class="field-type">Integer</span></div>
+                </div>
+            </div>
+            
+            <!-- SALES MODULE ENTITIES -->
+            <div class="entity sales" style="top: 390px; left: 550px;">
+                <div class="entity-header">Supplier</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">supplier_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">email</span> <span class="field-type">EmailField (unique)</span></div>
+                    <div class="field"><span class="field-name">phone_number</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">contact_person</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">company</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">credit_limit</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">rating</span> <span class="field-type">Integer</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 390px; left: 800px;">
+                <div class="entity-header">Product</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">Supplier_id</span> <span class="field-type">(FK → Supplier)</span></div>
+                    <div class="field"><span class="field-name">arabic_name</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">english_name</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">category</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">price</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">barcode</span> <span class="field-type">Integer (unique)</span></div>
+                    <div class="field"><span class="field-name">current_stock</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">min_stock</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 600px; left: 550px;">
+                <div class="entity-header">Order</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">customer_id</span> <span class="field-type">(FK → Customer)</span></div>
+                    <div class="field fk"><span class="field-name">seller_id</span> <span class="field-type">(FK → TenantUser)</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">payment_type</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">total_amount</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">subtotal</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">discount</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">date</span> <span class="field-type">DateTime</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 600px; left: 800px;">
+                <div class="entity-header">OrderItem</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">order_id</span> <span class="field-type">(FK → Order)</span></div>
+                    <div class="field fk"><span class="field-name">product_id</span> <span class="field-type">(FK → Product)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                    <div class="field"><span class="field-name">is_returned</span> <span class="field-type">Boolean</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 810px; left: 550px;">
+                <div class="entity-header">PurchaseOrder</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">supplier_id</span> <span class="field-type">(FK → Supplier)</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">expected_delivery</span> <span class="field-type">DateTime</span></div>
+                    <div class="field"><span class="field-name">notes</span> <span class="field-type">TextField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 810px; left: 800px;">
+                <div class="entity-header">PurchaseOrderItem</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">purchase_order_id</span> <span class="field-type">(FK → PurchaseOrder)</span></div>
+                    <div class="field"><span class="field-name">item_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                    <div class="field"><span class="field-name">unit_price</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">subtotal</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">barcode</span> <span class="field-type">Integer (unique)</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1020px; left: 550px;">
+                <div class="entity-header">Invoice (Supplier)</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">supplier_id</span> <span class="field-type">(FK → Supplier)</span></div>
+                    <div class="field"><span class="field-name">order_id</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">payment_method</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">subtotal</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">tax</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">total</span> <span class="field-type">Decimal</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1020px; left: 800px;">
+                <div class="entity-header">InvoiceItem (Supplier)</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">invoice_id</span> <span class="field-type">(FK → Invoice)</span></div>
+                    <div class="field"><span class="field-name">item_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                    <div class="field"><span class="field-name">unit_price</span> <span class="field-type">Decimal</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1230px; left: 550px;">
+                <div class="entity-header">Voucher</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">supplier_id</span> <span class="field-type">(FK → Supplier)</span></div>
+                    <div class="field"><span class="field-name">voucher_number</span> <span class="field-type">CharField (unique)</span></div>
+                    <div class="field"><span class="field-name">voucher_type</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">amount</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">payment_method</span> <span class="field-type">CharField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1230px; left: 800px;">
+                <div class="entity-header">SupplierReturn</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">order_id</span> <span class="field-type">(FK → PurchaseOrder)</span></div>
+                    <div class="field fk"><span class="field-name">product_id</span> <span class="field-type">(FK → PurchaseOrderItem)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                    <div class="field"><span class="field-name">return_date</span> <span class="field-type">DateTime</span></div>
+                    <div class="field"><span class="field-name">reason</span> <span class="field-type">TextField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1440px; left: 800px;">
+                <div class="entity-header">CustomerReturn</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">order_id</span> <span class="field-type">(FK → Order)</span></div>
+                    <div class="field fk"><span class="field-name">product_id</span> <span class="field-type">(FK → Product)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                    <div class="field"><span class="field-name">return_date</span> <span class="field-type">DateTime</span></div>
+                    <div class="field"><span class="field-name">reason</span> <span class="field-type">TextField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1440px; left: 550px;">
+                <div class="entity-header">Returns_of_supplier</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">supplier_id</span> <span class="field-type">(FK → Supplier)</span></div>
+                    <div class="field fk"><span class="field-name">purchase_item_id</span> <span class="field-type">(FK → PurchaseOrderItem)</span></div>
+                    <div class="field fk"><span class="field-name">invoice_id</span> <span class="field-type">(FK → Invoice)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">total</span> <span class="field-type">Decimal</span></div>
+                </div>
+            </div>
+            
+            <div class="entity sales" style="top: 1230px; left: 1050px;">
+                <div class="entity-header">Receipt</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">type</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">received_from</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">amount</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">paymant_way</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">date</span> <span class="field-type">DateTime</span></div>
+                </div>
+            </div>
+            
+            <!-- CUSTOMER MODULE ENTITIES -->
+            <div class="entity customer" style="top: 390px; left: 1100px;">
+                <div class="entity-header">Customer</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field"><span class="field-name">customer_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">customer_email</span> <span class="field-type">EmailField</span></div>
+                    <div class="field"><span class="field-name">customer_phone</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">customer_address</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">VIP</span> <span class="field-type">Boolean</span></div>
+                    <div class="field"><span class="field-name">notes</span> <span class="field-type">TextField</span></div>
+                </div>
+            </div>
+            
+            <div class="entity customer" style="top: 600px; left: 1100px;">
+                <div class="entity-header">Invoice (Customer)</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">order_id</span> <span class="field-type">(FK → Order)</span></div>
+                    <div class="field"><span class="field-name">customer_name</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">customer_phone</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">status</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">payment_method</span> <span class="field-type">CharField</span></div>
+                    <div class="field"><span class="field-name">subtotal</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">tax</span> <span class="field-type">Decimal</span></div>
+                    <div class="field"><span class="field-name">total</span> <span class="field-type">Decimal</span></div>
+                </div>
+            </div>
+            
+            <div class="entity customer" style="top: 810px; left: 1100px;">
+                <div class="entity-header">InvoiceItem (Customer)</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">invoice_id</span> <span class="field-type">(FK → Invoice)</span></div>
+                    <div class="field fk"><span class="field-name">product_id</span> <span class="field-type">(FK → Product)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">PositiveInteger</span></div>
+                </div>
+            </div>
+            
+            <div class="entity customer" style="top: 1020px; left: 1100px;">
+                <div class="entity-header">Returns_of_customer</div>
+                <div class="entity-fields">
+                    <div class="field pk"><span class="field-name">id</span> <span class="field-type">(PK)</span></div>
+                    <div class="field fk"><span class="field-name">customer_id</span> <span class="field-type">(FK → Customer)</span></div>
+                    <div class="field fk"><span class="field-name">order_item_id</span> <span class="field-type">(FK → OrderItem)</span></div>
+                    <div class="field"><span class="field-name">quantity</span> <span class="field-type">Integer</span></div>
+                    <div class="field"><span class="field-name">return_reason</span> <span class="field-type">CharField</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Make entities draggable
+        const entities = document.querySelectorAll('.entity');
+        let isDragging = false;
+        let currentEntity = null;
+        let offset = { x: 0, y: 0 };
+        
+        entities.forEach(entity => {
+            entity.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('field') || e.target.classList.contains('field-name') || e.target.classList.contains('field-type')) {
+                    return;
+                }
+                isDragging = true;
+                currentEntity = entity;
+                const rect = entity.getBoundingClientRect();
+                const containerRect = document.getElementById('erdContainer').getBoundingClientRect();
+                offset.x = e.clientX - rect.left - containerRect.left + document.getElementById('erdContainer').scrollLeft;
+                offset.y = e.clientY - rect.top - containerRect.top + document.getElementById('erdContainer').scrollTop;
+            });
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging || !currentEntity) return;
+            
+            const container = document.getElementById('erdContainer');
+            const containerRect = container.getBoundingClientRect();
+            const scrollLeft = container.scrollLeft;
+            const scrollTop = container.scrollTop;
+            
+            const x = e.clientX - containerRect.left + scrollLeft - offset.x;
+            const y = e.clientY - containerRect.top + scrollTop - offset.y;
+            
+            currentEntity.style.left = x + 'px';
+            currentEntity.style.top = y + 'px';
+            
+            // Redraw relationships while dragging
+            drawRelationships();
+        });
+        
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            if (currentEntity) {
+                drawRelationships();
+            }
+            currentEntity = null;
+        });
+        
+        // Draw relationships
+        function drawRelationships() {
+            const svg = document.getElementById('relationshipSvg');
+            const container = document.getElementById('erdContainer');
+            const containerRect = container.getBoundingClientRect();
+            
+            // Update SVG size to match container
+            svg.setAttribute('width', container.scrollWidth);
+            svg.setAttribute('height', container.scrollHeight);
+            
+            // Clear existing lines
+            const existingLines = svg.querySelectorAll('.relationship-line');
+            existingLines.forEach(line => line.remove());
+            
+            const relationships = [
+                // Shared schema relationships
+                { from: 'Domain', to: 'Tenant', label: '1:N' },
+                { from: 'Client', to: 'Tenant', label: 'N:1' },
+                
+                // Auth relationships
+                { from: 'RefreshTokenStore', to: 'SaasUser', label: 'N:1' },
+                
+                // Tenant relationships
+                { from: 'tenRefreshTokenStore', to: 'TenantUser', label: 'N:1' },
+                
+                // Sales relationships
+                { from: 'Product', to: 'Supplier', label: 'N:1' },
+                { from: 'Order', to: 'Customer', label: 'N:1' },
+                { from: 'Order', to: 'TenantUser', label: 'N:1' },
+                { from: 'OrderItem', to: 'Order', label: 'N:1' },
+                { from: 'OrderItem', to: 'Product', label: 'N:1' },
+                { from: 'PurchaseOrder', to: 'Supplier', label: 'N:1' },
+                { from: 'PurchaseOrderItem', to: 'PurchaseOrder', label: 'N:1' },
+                { from: 'Invoice (Supplier)', to: 'Supplier', label: 'N:1' },
+                { from: 'InvoiceItem (Supplier)', to: 'Invoice (Supplier)', label: 'N:1' },
+                { from: 'Voucher', to: 'Supplier', label: 'N:1' },
+                { from: 'SupplierReturn', to: 'PurchaseOrder', label: 'N:1' },
+                { from: 'SupplierReturn', to: 'PurchaseOrderItem', label: 'N:1' },
+                { from: 'CustomerReturn', to: 'Order', label: 'N:1' },
+                { from: 'CustomerReturn', to: 'Product', label: 'N:1' },
+                { from: 'Returns_of_supplier', to: 'Supplier', label: 'N:1' },
+                { from: 'Returns_of_supplier', to: 'PurchaseOrderItem', label: 'N:1' },
+                { from: 'Returns_of_supplier', to: 'Invoice (Supplier)', label: 'N:1' },
+                
+                // Customer relationships
+                { from: 'Invoice (Customer)', to: 'Order', label: 'N:1' },
+                { from: 'InvoiceItem (Customer)', to: 'Invoice (Customer)', label: 'N:1' },
+                { from: 'InvoiceItem (Customer)', to: 'Product', label: 'N:1' },
+                { from: 'Returns_of_customer', to: 'Customer', label: 'N:1' },
+                { from: 'Returns_of_customer', to: 'OrderItem', label: 'N:1' },
+            ];
+            
+            relationships.forEach(rel => {
+                const fromEntity = Array.from(entities).find(e => e.querySelector('.entity-header').textContent.trim() === rel.from);
+                const toEntity = Array.from(entities).find(e => e.querySelector('.entity-header').textContent.trim() === rel.to);
+                
+                if (fromEntity && toEntity) {
+                    const fromStyle = window.getComputedStyle(fromEntity);
+                    const toStyle = window.getComputedStyle(toEntity);
+                    
+                    const fromX = parseFloat(fromStyle.left) + parseFloat(fromStyle.width) / 2;
+                    const fromY = parseFloat(fromStyle.top) + parseFloat(fromStyle.height) / 2;
+                    const toX = parseFloat(toStyle.left) + parseFloat(toStyle.width) / 2;
+                    const toY = parseFloat(toStyle.top) + parseFloat(toStyle.height) / 2;
+                    
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('class', 'relationship-line');
+                    line.setAttribute('x1', fromX);
+                    line.setAttribute('y1', fromY);
+                    line.setAttribute('x2', toX);
+                    line.setAttribute('y2', toY);
+                    
+                    svg.appendChild(line);
+                }
+            });
+        }
+        
+        // Update relationships on scroll and resize
+        document.getElementById('erdContainer').addEventListener('scroll', drawRelationships);
+        window.addEventListener('resize', drawRelationships);
+        
+        // Initial draw
+        setTimeout(drawRelationships, 100);
+        
+        let showFieldTypes = true;
+        function toggleLabels() {
+            showFieldTypes = !showFieldTypes;
+            const fieldTypes = document.querySelectorAll('.field-type');
+            fieldTypes.forEach(ft => {
+                ft.style.display = showFieldTypes ? 'inline' : 'none';
+            });
+        }
+        
+        function resetView() {
+            entities.forEach(entity => {
+                const header = entity.querySelector('.entity-header').textContent.trim();
+                // Reset to approximate original positions
+                // This is a simplified reset - you may need to adjust positions
+                entity.style.transform = 'none';
+            });
+            document.getElementById('erdContainer').scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+            setTimeout(drawRelationships, 300);
+        }
+    </script>
+</body>
+</html>
+

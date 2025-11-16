@@ -3,8 +3,8 @@ from sales.models import OrderItem,Product,Order
 # Create your models here.
 
 class Customer (models.Model):
-    customer_name = models.CharField(max_length=100)
-    customer_email = models.EmailField(max_length=100)
+    customer_name = models.CharField(max_length=100, blank=True, null=True)
+    customer_email = models.EmailField(max_length=100, blank=True, null=True)
     customer_phone = models.IntegerField()
     customer_address = models.CharField(max_length=100)
     customer_BD = models.DateField(blank = True,null=True)
