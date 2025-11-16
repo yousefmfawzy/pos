@@ -20,5 +20,4 @@ class TenantUserAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 admin.site.register(tenRefreshTokenStore)
-admin.site.register(tenRefreshTokenStore)
 admin.site.register(Branch)
