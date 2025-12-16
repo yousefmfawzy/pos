@@ -16,8 +16,6 @@ services:
       - 8080
     build_command: pip install -r requirements.txt
     run_command: |
-      python manage.py migrate_schemas --fake tenants 0002
-      python manage.py migrate_schemas --shared
       bash start-web.sh
 
     # Domain configuration for subdomain support
@@ -54,7 +52,7 @@ services:
         value: "/media/"
       - key: STATIC_URL
         value: "/static/"
-      - key: DJANGO_SETTINGS_MODULE
+      - key: DJANGO_SETTINGS_MODEL
         value: backend.settings
       - key: PORT
         value: "8080"
