@@ -218,8 +218,20 @@ WSGI_APPLICATION = "backend.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
-# Database configuration based on environment
-if ENVIRONMENT == 'production':
+# Database configuration - prioritize DATABASE_URL if available (Heroku, etc.)
+if os.environ.get('DATABASE_URL'):
+    # Parse DATABASE_URL (Heroku, DigitalOcean, etc.)
+    db_from_env = dj_database_url.config(
+        default=os.environ.get('DATABASE_URL'),
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
+    # Ensure we're using django_tenants backend
+    db_from_env['ENGINE'] = 'django_tenants.postgresql_backend'
+    DATABASES = {
+        'default': db_from_env
+    }
+elif ENVIRONMENT == 'production':
     DATABASES = {
         'default': {
             'ENGINE': 'django_tenants.postgresql_backend',
@@ -233,7 +245,6 @@ if ENVIRONMENT == 'production':
             },
         }
     }
-
 else:
     # Development database configuration
     DATABASES = {
