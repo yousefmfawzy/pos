@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Tenant, Domain, Client
+from .models import Tenant, Domain, Client, Currency
 import re
 from datetime import timedelta, date
 
@@ -12,7 +12,49 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+class CurrencySerializer(serializers.ModelSerializer):
+    """Serializer for Currency model."""
+    
+    class Meta:
+        model = Currency
+        fields = ['id', 'code', 'name', 'symbol', 'is_active']
+        read_only_fields = ['id']
+    
+    def validate_code(self, value):
+        """Validate currency code format."""
+        if not value:
+            raise serializers.ValidationError("Currency code is required.")
+        # Convert to uppercase and remove spaces
+        value = value.upper().strip()
+        if not re.match(r'^[A-Z]{2,10}$', value):
+            raise serializers.ValidationError(
+                "Currency code must be 2-10 uppercase letters (e.g., USD, SAR, EUR)."
+            )
+        return value
+    
+    def validate_symbol(self, value):
+        """Validate currency symbol."""
+        if not value:
+            raise serializers.ValidationError("Currency symbol is required.")
+        if len(value) > 10:
+            raise serializers.ValidationError("Currency symbol must be 10 characters or less.")
+        return value
+    
+    def validate(self, attrs):
+        """Additional validation."""
+        # Ensure code uniqueness (handled by model, but check here for better error message)
+        code = attrs.get('code', '').upper().strip()
+        if self.instance:  # Update case
+            if Currency.objects.filter(code=code).exclude(pk=self.instance.pk).exists():
+                raise serializers.ValidationError({"code": "A currency with this code already exists."})
+        else:  # Create case
+            if Currency.objects.filter(code=code).exists():
+                raise serializers.ValidationError({"code": "A currency with this code already exists."})
+        return attrs
+
+
 class ClientSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Client
         fields = [
@@ -26,17 +68,12 @@ class ClientSerializer(serializers.ModelSerializer):
         if not re.match(r"[^@]+@[^@]+\.[^@]+", value):
             raise serializers.ValidationError("Invalid email format.")
         return value
-    # def validate_phone(self, value):
-    #     if not re.match(r"^\+?[0-9\s-]+$", value):
-    #         raise serializers.ValidationError("Phone number must contain only digits, spaces, hyphens, and an optional leading +.")
-    #     return value
 
-
-        
 
 class TenantSerializer(serializers.ModelSerializer):
     subdomain_auto_generated = serializers.BooleanField(write_only=True, default=True)
-
+    Currency = serializers.CharField(source='Currency.code', read_only=True)
+    currency_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = Tenant
@@ -48,18 +85,17 @@ class TenantSerializer(serializers.ModelSerializer):
             "Commercial_Record",
             "subdomain",
             "subdomain_auto_generated",
-            
             "Currency",
+            "currency_code",
             "Start_Date",
             "End_Date",
             "on_trial",
             "image",
             "is_active", 
             "no_users",
-            "modules_enabled", 
+            "modules_enabled",
             "Activity_Type",
             "no_branches",
-
         ]
         extra_kwargs = {
             "arabic_name": {"required": False},
@@ -69,6 +105,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "Start_Date": {"required": False},
             "End_Date": {"required": False},
         }
+    
     def validate_arabic_name(self, value):
         if not re.match(r'^[أ-ي\s]+$', value):
             raise serializers.ValidationError("Arabic name must contain only Arabic characters and spaces.")
@@ -81,6 +118,19 @@ class TenantSerializer(serializers.ModelSerializer):
                 "and contain only letters, numbers, and hyphens."
             )
         return value
+    
+    def validate_currency_code(self, value):
+        """Validate currency code and ensure currency exists."""
+        if value:
+            value = value.upper().strip()
+            try:
+                currency = Currency.objects.get(code=value, is_active=True)
+            except Currency.DoesNotExist:
+                raise serializers.ValidationError(
+                    f"Currency with code '{value}' not found or is inactive."
+                )
+        return value
+    
     def validate (self, attrs):
         request = self.context.get("request")
         is_partial = request and request.method == "PATCH"
@@ -101,6 +151,7 @@ class TenantSerializer(serializers.ModelSerializer):
         if attrs['startdate'] < date.today():
             raise serializers.ValidationError("Start date must be in the future or today.")
         return attrs
+    
     def validate_enddate(self, attrs):
         if attrs['on_trial'] == False:
             if attrs['enddate'] is None:
@@ -112,8 +163,30 @@ class TenantSerializer(serializers.ModelSerializer):
         if attrs['on_trial'] and (attrs['enddate'] - attrs['startdate']).days > 14:
             raise serializers.ValidationError("Trial period cannot exceed 14 days.")
         return attrs
-        
+    
     def create(self, validated_data):
+        # Handle currency_code
+        currency_code = validated_data.pop('currency_code', None)
+        if currency_code:
+            currency_code = currency_code.upper().strip()
+            try:
+                currency = Currency.objects.get(code=currency_code, is_active=True)
+                validated_data['Currency'] = currency
+            except Currency.DoesNotExist:
+                # Default to USD if currency not found
+                try:
+                    currency = Currency.objects.get(code='USD')
+                    validated_data['Currency'] = currency
+                except Currency.DoesNotExist:
+                    pass
+        else:
+            # Default to USD if no currency provided
+            try:
+                currency = Currency.objects.get(code='USD')
+                validated_data['Currency'] = currency
+            except Currency.DoesNotExist:
+                pass
+        
         # Auto-generate subdomain if requested and not provided
         auto_generate = validated_data.pop('subdomain_auto_generated', True)
         subdomain = validated_data.get('subdomain')
@@ -197,6 +270,21 @@ class TenantSerializer(serializers.ModelSerializer):
     
     def update(self, instance, validated_data):
         """Update a tenant and its related branches."""
+        # Handle currency_code
+        currency_code = validated_data.pop('currency_code', None)
+        if currency_code:
+            currency_code = currency_code.upper().strip()
+            try:
+                currency = Currency.objects.get(code=currency_code, is_active=True)
+                validated_data['Currency'] = currency
+            except Currency.DoesNotExist:
+                # Default to USD if currency not found
+                try:
+                    currency = Currency.objects.get(code='USD')
+                    validated_data['Currency'] = currency
+                except Currency.DoesNotExist:
+                    pass
+        
         # Remove auto_generate flag if present
         validated_data.pop('subdomain_auto_generated', None)
         

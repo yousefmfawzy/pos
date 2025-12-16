@@ -4,13 +4,24 @@ from django.contrib import admin
 
 # Register your models here.
 
-from .models import Tenant, Domain, Client
+from .models import Tenant, Domain, Client, Currency
 
+
+@admin.register(Currency)
+class CurrencyAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'symbol', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('code', 'name')
+    ordering = ('code',)
+    
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs
 
 
 @admin.register(Tenant)
 class TenantAdmin(admin.ModelAdmin):
-    list_display = ("arabic_name", "End_Date", "on_trial","is_active","Activity_Type")
+    list_display = ("arabic_name", "End_Date", "on_trial","is_active","Activity_Type", "Currency")
 
 
 @admin.register(Domain)

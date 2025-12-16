@@ -1,12 +1,24 @@
 ---
 name: SaaS Multi-Tenant Features
-overview: "Implement seven new features: currency management, measure units, business categories, tenant deletion with subdomain cleanup, manager-specific categories, tenant data backup functionality, and request monitoring system."
+overview: "Implement eight new features: currency management, payment method management, measure units, business categories, tenant deletion with subdomain cleanup, manager-specific categories, tenant data backup functionality, and request monitoring system."
 todos:
   - id: currency_model
     content: Create Currency model in tenants/models.py and add API endpoints for CRUD operations
     status: in_progress
   - id: update_tenant_currency
     content: Update Tenant model to use ForeignKey to Currency instead of CharField choices
+    status: pending
+  - id: payment_method_model
+    content: Create PaymentMethod model in sales/models.py and add Manager API endpoints for CRUD operations
+    status: pending
+  - id: update_order_payment_type
+    content: Update Order model to use ForeignKey to PaymentMethod instead of CharField choices
+    status: pending
+  - id: update_invoice_payment_method
+    content: Update Invoice models (sales and customer) to use ForeignKey to PaymentMethod instead of CharField choices
+    status: pending
+  - id: update_voucher_payment_method
+    content: Update Voucher model to use ForeignKey to PaymentMethod instead of CharField choices
     status: pending
   - id: measure_units
     content: Create MeasureUnit model and API endpoints, update Product model to use ForeignKey
@@ -35,22 +47,23 @@ todos:
 
 ## Overview
 
-This plan implements seven new features for the SaaS POS system:
+This plan implements eight new features for the SaaS POS system:
 
-1. Currency management for tenants
-2. Measure units management
-3. Business categories management
-4. Tenant deletion with subdomain cleanup
-5. Manager-specific product categories
-6. Tenant data backup functionality
-7. Request monitoring system
+1. [Currency management for tenants](#1-currency-management)
+2. [Payment method management for tenants](#2-payment-method-management)
+3. [Measure units management](#3-measure-units-management)
+4. [Business categories management](#4-business-categories-management)
+5. [Tenant deletion with subdomain cleanup](#5-tenant-deletion-with-subdomain-cleanup)
+6. [Manager-specific product categories](#6-manager-specific-categories)
+7. [Tenant data backup functionality](#7-tenant-data-backup)
+8. [Request monitoring system](#8-request-monitoring-system)
 
 ## Architecture Decisions
 
 ### Database Models
 
 - All new models will be in the `tenants` app (public schema) for SaaS-level configuration
-- Tenant-specific models (like TenantCategory) will be in tenant schemas
+- Tenant-specific models (like TenantCategory, PaymentMethod) will be in tenant schemas
 - Use ForeignKey relationships instead of hardcoded choices for better flexibility
 
 ### API Structure
@@ -60,6 +73,7 @@ This plan implements seven new features for the SaaS POS system:
 - Permissions: `IsAdminUser` for SaaS admin, `IsManager` for manager operations
 
 ## Implementation Details
+
 
 ### 1. Currency Management
 
@@ -91,7 +105,82 @@ This plan implements seven new features for the SaaS POS system:
 - Data migration to create initial currencies from existing choices
 - Migration to convert Tenant.Currency to ForeignKey
 
-### 2. Measure Units Management
+##
+##
+### 2. Payment Method Management
+
+**Models** (`sales/models.py` - tenant schema):
+
+- Create `PaymentMethod` model with fields:
+  - `name` (CharField) - Display name (e.g., "Cash", "Credit Card", "KNET")
+  - `code` (CharField, unique) - Internal code/identifier (e.g., "cash", "card", "knet")
+  - `description` (TextField, optional) - Optional description
+  - `is_active` (BooleanField, default=True) - Enable/disable payment method
+  - `display_order` (IntegerField, default=0) - Order for display in frontend
+  - `requires_confirmation` (BooleanField, default=False) - Whether payment requires manual confirmation
+  - `icon` (CharField, optional) - Icon name or class for frontend display
+  - `created_at` (DateTimeField, auto_now_add=True)
+  - `updated_at` (DateTimeField, auto_now=True)
+
+**API Endpoints** (`sales/views.py`, `sales/urls.py`):
+
+- `GET /seller/payment-methods/` - List all payment methods for current tenant (Manager)
+- `POST /seller/payment-methods/` - Create new payment method (Manager)
+- `GET /seller/payment-methods/<id>/` - Get payment method details
+- `PUT/PATCH /seller/payment-methods/<id>/` - Update payment method (Manager)
+- `DELETE /seller/payment-methods/<id>/` - Delete payment method (Manager, soft delete via is_active)
+- `GET /seller/payment-methods/active/` - List only active payment methods (for use in forms/dropdowns)
+
+**Serializers** (`sales/serializers.py`):
+
+- Create `PaymentMethodSerializer` with validation
+- Ensure `code` field is unique within tenant scope
+- Include `display_order` for sorting
+
+**Update Models** (`sales/models.py`, `customer/models.py`):
+
+- Update `Order.payment_type` from CharField with choices to ForeignKey to PaymentMethod
+- Update `Invoice.payment_method` (in sales app) from CharField with choices to ForeignKey to PaymentMethod
+- Update `Voucher.payment_method` from CharField with choices to ForeignKey to PaymentMethod
+- Update `customer.Invoice.payment_method` from CharField to ForeignKey to PaymentMethod (from sales app)
+
+**Migrations**:
+
+- Create migration to add PaymentMethod model
+- Data migration to create initial payment methods from existing choices:
+  - From `Order.payment_type`: 'cash', 'card', 'knet', 'credit'
+  - From `Invoice.payment_method`: 'Cash', 'Bank Transfer', 'CreditCard', 'Check'
+  - From `Voucher.payment_method`: 'Cash', 'Bank Transfer', 'Check', 'CreditCard'
+  - Consolidate duplicates (e.g., 'Cash' and 'cash' should become one PaymentMethod)
+- Migration to convert `Order.payment_type` to ForeignKey
+- Migration to convert `Invoice.payment_method` (sales) to ForeignKey
+- Migration to convert `Voucher.payment_method` to ForeignKey
+- Migration to convert `customer.Invoice.payment_method` to ForeignKey
+
+**Admin** (`sales/admin.py`):
+
+- Register PaymentMethod model in Django admin
+- Add filters: `is_active`, `created_at`
+- Add search: `name`, `code`
+- Add list display: `name`, `code`, `is_active`, `display_order`
+
+**Permissions**:
+
+- Use `IsManager` permission class for all payment method endpoints
+- Payment methods are tenant-scoped (each tenant manages their own)
+
+**Frontend Integration**:
+
+- Payment methods should be selectable in:
+  - Order creation/editing forms
+  - Invoice creation/editing forms
+  - Voucher creation/editing forms
+  - Customer invoice forms
+- Display payment methods sorted by `display_order`
+- Show only active payment methods in forms (unless editing existing records)
+##
+##
+### 3. Measure Units Management
 
 **Models** (`tenants/models.py`):
 
@@ -119,7 +208,9 @@ This plan implements seven new features for the SaaS POS system:
 - Create migration for this change
 - Data migration to create measure units from existing choices and link products
 
-### 3. Business Categories Management
+##
+##
+### 4. Business Categories Management
 
 **Models** (`tenants/models.py`):
 
@@ -141,7 +232,9 @@ This plan implements seven new features for the SaaS POS system:
 
 - Register BusinessCategory model in Django admin
 
-### 4. Tenant Deletion with Subdomain Cleanup
+##
+##
+### 5. Tenant Deletion with Subdomain Cleanup
 
 **Enhance TenantDetailView** (`tenants/views.py`):
 
@@ -164,7 +257,9 @@ This plan implements seven new features for the SaaS POS system:
 
 - Add delete action to TenantAdmin that uses the same logic
 
-### 5. Manager-Specific Categories
+##
+##
+### 6. Manager-Specific Categories
 
 **Models** (`sales/models.py` - tenant schema):
 
@@ -194,7 +289,9 @@ This plan implements seven new features for the SaaS POS system:
 
 - Use `IsManager` permission class for category endpoints
 
-### 6. Tenant Data Backup
+##
+##
+### 7. Tenant Data Backup
 
 **Views** (`tenants/views.py`):
 
@@ -224,7 +321,7 @@ This plan implements seven new features for the SaaS POS system:
 - SaaS admin: `IsAdminUser`
 - Manager: `IsManager` (tenant-scoped)
 
-### 7. Request Monitoring System
+### 8. Request Monitoring System
 
 **Overview**:
 Create a comprehensive monitoring system to track all HTTP requests from both tenants and SaaS admin. This system will log request metadata, response times, user information, and provide analytics capabilities.
@@ -359,46 +456,58 @@ Create a comprehensive monitoring system to track all HTTP requests from both te
 4. `tenants/urls.py` - Add new URL patterns
 5. `tenants/admin.py` - Register new models
 6. `tenants/dns_manager.py` - Enhance DNS deletion for both domains
-7. `sales/models.py` - Add TenantCategory model; update Product model
-8. `sales/views.py` - Add category management views; add backup view
-9. `sales/serializers.py` - Add category serializers
-10. `sales/urls.py` - Add category and backup endpoints
-11. `sales/admin.py` - Register TenantCategory if needed
-12. `app/models.py` - Add RequestLog model
-13. `app/views.py` - Add request log views and statistics endpoints
-14. `app/urls.py` - Add request log URL patterns
-15. `app/admin.py` - Register RequestLog model with filters and actions
-16. `backend/settings.py` - Add monitoring settings and register middleware
+7. `sales/models.py` - Add PaymentMethod and TenantCategory models; update Order, Invoice, Voucher, and Product models
+8. `sales/views.py` - Add payment method and category management views; add backup view
+9. `sales/serializers.py` - Add payment method and category serializers
+10. `sales/urls.py` - Add payment method, category, and backup endpoints
+11. `sales/admin.py` - Register PaymentMethod and TenantCategory models
+12. `customer/models.py` - Update Invoice model to use ForeignKey to PaymentMethod
+13. `app/models.py` - Add RequestLog model
+14. `app/views.py` - Add request log views and statistics endpoints
+15. `app/urls.py` - Add request log URL patterns
+16. `app/admin.py` - Register RequestLog model with filters and actions
+17. `backend/settings.py` - Add monitoring settings and register middleware
 
 ### Migrations
 
 1. `tenants/migrations/XXXX_add_currency_model.py`
 2. `tenants/migrations/XXXX_update_tenant_currency_to_fk.py`
-3. `tenants/migrations/XXXX_add_measure_unit_model.py`
-4. `tenants/migrations/XXXX_add_business_category_model.py`
-5. `sales/migrations/XXXX_add_tenant_category_model.py`
-6. `sales/migrations/XXXX_update_product_category_to_fk.py`
-7. `sales/migrations/XXXX_update_product_unit_type_to_fk.py`
-8. `app/migrations/XXXX_add_request_log_model.py`
-9. `app/migrations/XXXX_add_request_log_indexes.py`
+3. `sales/migrations/XXXX_add_payment_method_model.py`
+4. `sales/migrations/XXXX_create_initial_payment_methods.py` (data migration)
+5. `sales/migrations/XXXX_update_order_payment_type_to_fk.py`
+6. `sales/migrations/XXXX_update_invoice_payment_method_to_fk.py`
+7. `sales/migrations/XXXX_update_voucher_payment_method_to_fk.py`
+8. `customer/migrations/XXXX_update_invoice_payment_method_to_fk.py`
+9. `tenants/migrations/XXXX_add_measure_unit_model.py`
+10. `tenants/migrations/XXXX_add_business_category_model.py`
+11. `sales/migrations/XXXX_add_tenant_category_model.py`
+12. `sales/migrations/XXXX_update_product_category_to_fk.py`
+13. `sales/migrations/XXXX_update_product_unit_type_to_fk.py`
+14. `app/migrations/XXXX_add_request_log_model.py`
+15. `app/migrations/XXXX_add_request_log_indexes.py`
 
 ## Testing Considerations
 
 1. Test currency selection during tenant creation
-2. Test measure unit assignment to products
-3. Test business category creation and listing
-4. Test tenant deletion removes both DNS records
-5. Test manager can create categories based on business categories
-6. Test backup generation and download for both SaaS admin and Manager
-7. Verify permissions for all new endpoints
-8. Test request logging captures all request types (GET, POST, PUT, DELETE, etc.)
-9. Test request logging for both tenant and SaaS admin requests
-10. Test statistics endpoints return accurate aggregated data
-11. Test log filtering and pagination
-12. Test log export functionality
-13. Test middleware doesn't break request flow on errors
-14. Test log retention and cleanup commands
-15. Verify performance impact of logging (response time overhead)
+2. Test payment method creation and management from admin panel
+3. Test payment method assignment to orders, invoices, and vouchers
+4. Test payment method deactivation doesn't break existing records
+5. Test payment method display order functionality
+6. Test measure unit assignment to products
+7. Test business category creation and listing
+8. Test tenant deletion removes both DNS records
+9. Test manager can create categories based on business categories
+10. Test backup generation and download for both SaaS admin and Manager
+11. Verify permissions for all new endpoints
+12. Test request logging captures all request types (GET, POST, PUT, DELETE, etc.)
+13. Test request logging for both tenant and SaaS admin requests
+14. Test statistics endpoints return accurate aggregated data
+15. Test log filtering and pagination
+16. Test log export functionality
+17. Test middleware doesn't break request flow on errors
+18. Test log retention and cleanup commands
+19. Verify performance impact of logging (response time overhead)
+20. Test payment method code uniqueness within tenant scope
 
 ## Dependencies
 

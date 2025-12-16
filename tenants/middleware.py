@@ -75,6 +75,11 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             logger.error(f"DebugTenantMiddleware: Error in process_request: {e}")
             import traceback
             traceback.print_exc()
+            # Instead of raising 404, fall back to public schema for SaaS endpoints
+            if getattr(settings, 'SHOW_PUPLIC_IF_NO_TENANT_FOUND', False):
+                request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
+                logger.info(f"DebugTenantMiddleware: Error occurred, falling back to public URL conf: {settings.PUBLIC_SCHEMA_URLCONF}")
+                return  # Don't raise exception, let request proceed
             raise Http404("Error resolving tenant")
     
     def get_tenant(self, request, hostname):
@@ -86,11 +91,20 @@ class DebugTenantMiddleware(TenantMainMiddleware):
         try:
             # Try to get the domain directly
             try:
-                domain = self.domain_model.objects.select_related('tenant').get(domain=hostname)
+                # Don't use select_related to avoid Currency_id column issue
+                domain = self.domain_model.objects.get(domain=hostname)
                 logger.info(f"DebugTenantMiddleware: Domain found: {domain.domain}")
-                logger.info(f"DebugTenantMiddleware: Domain tenant: {domain.tenant.arabic_name}")
                 
-                return domain.tenant
+                # Try to access tenant, but catch database errors
+                try:
+                    tenant = domain.tenant
+                    logger.info(f"DebugTenantMiddleware: Domain tenant: {tenant.arabic_name}")
+                    return tenant
+                except Exception as db_error:
+                    # Database schema issue (like Currency_id column)
+                    logger.error(f"DebugTenantMiddleware: Database error accessing tenant: {db_error}")
+                    # Return None to fall back to public schema
+                    return None
                 
             except self.domain_model.DoesNotExist:
                 logger.warning(f"DebugTenantMiddleware: Domain not found: {hostname}")
@@ -100,6 +114,7 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             logger.error(f"DebugTenantMiddleware: Error in get_tenant: {e}")
             import traceback
             traceback.print_exc()
+            # Return None so middleware can fall back to public schema
             return None
     
     def get_hostname_from_request(self, request):

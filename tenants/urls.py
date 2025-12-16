@@ -3,6 +3,8 @@ from . import views
 urlpatterns = [
     path('tenants/', views.TenantListCreateView.as_view(), name='tenant-list-create'),
     path('tenants/<int:pk>/', views.TenantDetailView.as_view(), name='tenant-detail'),
+    path('currencies/', views.CurrencyListCreateView.as_view(), name='currency-list-create'),
+    path('currencies/<int:pk>/', views.CurrencyDetailView.as_view(), name='currency-detail'),
     path('addclients/',views.CreateClientFromSaaS.as_view(), name='client_create'),
     path('clients/',views.list_clients, name='client-list'),
     path('clients/<int:client_id>/',views.retrieve_client),

@@ -2,7 +2,7 @@ from rest_framework import generics, permissions
 from rest_framework.decorators import api_view ,permission_classes
 
 from tenantusers.models import TenantUser
-from .models import Tenant, Domain, Client
+from .models import Tenant, Domain, Client, Currency
 from . import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,11 +12,64 @@ from rest_framework import status, generics,permissions
 from django_tenants.utils import get_tenant_model, get_public_schema_name, schema_context
 
 
+class CurrencyListCreateView(generics.ListCreateAPIView):
+    """List all currencies or create a new currency."""
+    queryset = Currency.objects.all()
+    serializer_class = serializers.CurrencySerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        return [permissions.IsAuthenticated()]
+
+
+class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Retrieve, update or delete a currency."""
+    queryset = Currency.objects.all()
+    serializer_class = serializers.CurrencySerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_permissions(self):
+        if self.request.method in {"GET", "PATCH", "PUT", "DELETE"}:
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        return [permissions.IsAuthenticated()]
+    
+    def destroy(self, request, *args, **kwargs):
+        """Soft delete by setting is_active=False."""
+        instance = self.get_object()
+        currency_code = instance.code
+        instance.is_active = False
+        instance.save()
+        return Response(
+            {
+                "message": f"Currency {currency_code} (ID: {instance.id}) has been removed (deactivated).",
+                "id": instance.id,
+                "code": currency_code,
+                "is_active": False
+            },
+            status=status.HTTP_200_OK
+        )
+
+
 class TenantListCreateView(generics.ListCreateAPIView):
 
-    queryset = Tenant.objects.all()
     serializer_class = serializers.TenantSerializer
     permission_classes = [permissions.IsAuthenticated,permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        """Exclude the public tenant from the listing."""
+        # Use get_public_schema_name() to get the exact public schema name
+        public_schema = get_public_schema_name()
+        # Exclude by both schema_name and subdomain for safety
+        return Tenant.objects.exclude(
+            schema_name=public_schema
+        ).exclude(
+            subdomain='public'
+        )
+    
     def get_permissions(self):
         """Allow anonymous POST for new client registration."""
         if self.request.method == "POST":

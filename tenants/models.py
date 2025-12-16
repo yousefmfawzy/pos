@@ -14,13 +14,38 @@ def default_extra_data():
     }
 
 
+class Currency(models.Model):
+    """Currency model for managing tenant currencies."""
+    code = models.CharField(max_length=10, unique=True, help_text="Currency code (e.g., USD, SAR, EUR)")
+    name = models.CharField(max_length=100, help_text="Full currency name")
+    symbol = models.CharField(max_length=10, help_text="Currency symbol (e.g., $, €, ر.س)")
+    is_active = models.BooleanField(default=True, help_text="Whether this currency is active")
+
+    class Meta:
+        verbose_name = "Currency"
+        verbose_name_plural = "Currencies"
+        ordering = ['code']
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+
 class Tenant(TenantMixin):
     arabic_name = models.CharField(max_length=100)
     english_name = models.CharField(max_length=100, blank=True)
     Commercial_Record = models.IntegerField(blank=True, null=True)
     Activity_Type = models.CharField(max_length=50, blank=True)
     Subscription_Price = models.DecimalField(max_digits=10, decimal_places=2,blank=True, null=True)
-    Currency = models.CharField(max_length=10,choices=[('SAR', 'Saudi Riyal'), ('USD', 'US Dollar'), ('EUR', 'Euro'),('EGP','Egyption pound'),('Dinar','Dinar')], default='SAR')
+    Currency = models.ForeignKey(
+        Currency,
+        on_delete=models.SET_DEFAULT,
+        default=None,
+        null=True,
+        blank=True,
+        related_name='tenants',
+        help_text="Tenant currency",
+        db_column='currency_id'
+    )
     subdomain = models.CharField(max_length=255, unique=True)
     Start_Date = models.DateField(auto_now_add=True, blank=True, null=True)
     End_Date = models.DateField(blank=True, null=True)
@@ -37,6 +62,13 @@ class Tenant(TenantMixin):
         return self.arabic_name
 
     def save(self, *args, **kwargs):
+        # Set default currency to USD if not set
+        if not self.Currency_id:
+            try:
+                default_currency = Currency.objects.get(code='USD')
+                self.Currency = default_currency
+            except Currency.DoesNotExist:
+                pass
         super().save(*args, **kwargs)
 
     def check_and_deactivate(self):
