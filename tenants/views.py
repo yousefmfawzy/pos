@@ -14,9 +14,13 @@ from django_tenants.utils import get_tenant_model, get_public_schema_name, schem
 
 class CurrencyListCreateView(generics.ListCreateAPIView):
     """List all currencies or create a new currency."""
-    queryset = Currency.objects.all()
     serializer_class = serializers.CurrencySerializer
     permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        """Ensure Currency is queried from public schema."""
+        with schema_context(get_public_schema_name()):
+            return Currency.objects.all()
     
     def get_permissions(self):
         if self.request.method == "POST":
@@ -24,34 +28,63 @@ class CurrencyListCreateView(generics.ListCreateAPIView):
         if self.request.method == "GET":
             return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
         return [permissions.IsAuthenticated()]
+    
+    def create(self, request, *args, **kwargs):
+        """Create currency in public schema."""
+        with schema_context(get_public_schema_name()):
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            self.perform_create(serializer)
+            headers = self.get_success_headers(serializer.data)
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Retrieve, update or delete a currency."""
-    queryset = Currency.objects.all()
     serializer_class = serializers.CurrencySerializer
     permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        """Ensure Currency is queried from public schema."""
+        with schema_context(get_public_schema_name()):
+            return Currency.objects.all()
+    
+    def get_object(self):
+        """Get currency object from public schema."""
+        with schema_context(get_public_schema_name()):
+            return super().get_object()
     
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT", "DELETE"}:
             return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
         return [permissions.IsAuthenticated()]
     
+    def update(self, request, *args, **kwargs):
+        """Update currency in public schema."""
+        with schema_context(get_public_schema_name()):
+            partial = kwargs.pop('partial', False)
+            instance = self.get_object()
+            serializer = self.get_serializer(instance, data=request.data, partial=partial)
+            serializer.is_valid(raise_exception=True)
+            self.perform_update(serializer)
+            return Response(serializer.data)
+    
     def destroy(self, request, *args, **kwargs):
         """Soft delete by setting is_active=False."""
-        instance = self.get_object()
-        currency_code = instance.code
-        instance.is_active = False
-        instance.save()
-        return Response(
-            {
-                "message": f"Currency {currency_code} (ID: {instance.id}) has been removed (deactivated).",
-                "id": instance.id,
-                "code": currency_code,
-                "is_active": False
-            },
-            status=status.HTTP_200_OK
-        )
+        with schema_context(get_public_schema_name()):
+            instance = self.get_object()
+            currency_code = instance.code
+            instance.is_active = False
+            instance.save()
+            return Response(
+                {
+                    "message": f"Currency {currency_code} (ID: {instance.id}) has been removed (deactivated).",
+                    "id": instance.id,
+                    "code": currency_code,
+                    "is_active": False
+                },
+                status=status.HTTP_200_OK
+            )
 
 
 class TenantListCreateView(generics.ListCreateAPIView):
