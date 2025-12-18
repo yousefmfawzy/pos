@@ -11,7 +11,11 @@ from .models import (Product,
                     Invoice,
                     InvoiceItem,
                     SupplierReturn,
-                    CustomerReturn)
+                    CustomerReturn,
+                    PaymentMethod)
+
+
+
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta: 
@@ -313,3 +317,33 @@ class CustomerReturnSerializer(serializers.ModelSerializer):
             )
 
         return data
+
+
+
+
+class PaymentMethodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PaymentMethod
+        fields = [
+            'id', 'name', 'code', 'description', 'is_active',
+            'display_order', 'requires_confirmation', 'icon',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['created_at', 'updated_at']
+
+    def validate_code(self, value):
+        """Ensure code is unique within tenant scope (handled at DB level with unique=True)"""
+        # Convert to lowercase for consistency
+        return value.lower().strip()
+    
+    def validate(self, attrs):
+        """Additional validation"""
+        # Ensure display_order is not negative
+        display_order = attrs.get('display_order', self.instance.display_order if self.instance else 0)
+        if display_order < 0:
+            raise serializers.ValidationError({
+                'display_order': 'Display order cannot be negative.'
+            })
+        return attrs
+
+

@@ -3,7 +3,7 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated 
 from .models import Product,Voucher, Returns_of_supplier,Supplier,Order,Receipt,PurchaseOrder,Invoice,SupplierReturn,OrderItem,PurchaseOrderItem
 from . import serializers
-from tenantusers.permissions import IsSeller,IsSellerOrManager,TenantModulePermission
+from tenantusers.permissions import IsSeller,IsSellerOrManager,TenantModulePermission,IsManager
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
 from rest_framework import status, generics,permissions
@@ -15,6 +15,11 @@ from tenants.models import Tenant
 from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
+from .models import OrderItem, Product, SupplierReturn, Order, PaymentMethod
+from .serializers import SupplierReturnSerializer, PaymentMethodSerializer
+
+
+
 
 class ProductCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
@@ -32,8 +37,6 @@ class ProductCreateListView(generics.ListCreateAPIView):
         serializer.save()
     
 #--------------------------------------(product details)----------------------------------------
-    
-
 class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     serializer_class = serializers.ProductSerializer
@@ -68,8 +71,8 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
         return product
 
 
-    
-#----------------------------------------------------------------------------
+        
+    #----------------------------------------------------------------------------
 #-------------------------------order----------------------------------------------------
 
 class orderCreateListView(generics.ListCreateAPIView):
@@ -246,12 +249,7 @@ class VoucherDetailView(generics.RetrieveUpdateDestroyAPIView):
     
 
 
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .models import OrderItem, Product, SupplierReturn, Order
-from .serializers import SupplierReturnSerializer
-
+#-----------------------------------(supplier return)--------------------------------
 class SupplierReturnMultipleView(APIView):
 
     def post(self, request):
@@ -420,3 +418,64 @@ class customerreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
+
+
+
+
+class PaymentMethodListCreateView(generics.ListCreateAPIView):
+    """
+    GET: List all payment methods for current tenant
+    POST: Create new payment method (Manager only)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = serializers.PaymentMethodSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return PaymentMethod.objects.all().order_by('display_order', 'name')
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated(), TenantModulePermission()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+class PaymentMethodDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET: Get payment method details
+    PUT/PATCH: Update payment method (Manager only)
+    DELETE: Soft delete payment method by setting is_active=False (Manager only)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = serializers.PaymentMethodSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return PaymentMethod.objects.all()
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated(), TenantModulePermission()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_destroy(self, instance):
+        """Soft delete by setting is_active=False"""
+        instance.is_active = False
+        instance.save()
+
+
+class PaymentMethodActiveListView(generics.ListAPIView):
+    """
+    GET: List only active payment methods (for use in forms/dropdowns)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = serializers.PaymentMethodSerializer
+    permission_classes = [IsAuthenticated, TenantModulePermission]
+
+    def get_queryset(self):
+        return PaymentMethod.objects.filter(is_active=True).order_by('display_order', 'name')
+
+        

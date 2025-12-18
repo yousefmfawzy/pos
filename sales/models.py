@@ -6,6 +6,33 @@ from django.utils import timezone
 
 
 
+class PaymentMethod(models.Model):
+    """
+    Payment Method model for managing payment options per tenant.
+    Each tenant can have their own set of payment methods.
+    """
+    name = models.CharField(max_length=255, help_text="Display name (e.g., 'Cash', 'Credit Card', 'KNET')")
+    code = models.CharField(max_length=100, unique=True, help_text="Internal code/identifier (e.g., 'cash', 'card', 'knet')")
+    description = models.TextField(blank=True, null=True, help_text="Optional description")
+    is_active = models.BooleanField(default=True, help_text="Enable/disable payment method")
+    display_order = models.IntegerField(default=0, help_text="Order for display in frontend")
+    requires_confirmation = models.BooleanField(default=False, help_text="Whether payment requires manual confirmation")
+    icon = models.CharField(max_length=100, blank=True, null=True, help_text="Icon name or class for frontend display")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['display_order', 'name']
+        verbose_name = "Payment Method"
+        verbose_name_plural = "Payment Methods"
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
+
+
+#-----------------------------------(supplier)--------------------------------
 
 class Supplier (models.Model):
     STATUS_CHOICES = [
@@ -79,12 +106,14 @@ class Order (models.Model):
     seller = models.ForeignKey(TenantUser, on_delete=models.CASCADE)
 
     status = models.CharField(max_length=250)
-    payment_type = models.CharField(max_length=250,choices=[
-        ('cash','cash'),
-        ('card','card'),
-        ('knet','knet'),
-        ('credit','credit')
-    ])
+    payment_type = models.ForeignKey(
+        PaymentMethod, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='orders',
+        help_text="Payment method used for this order"
+    )
     date = models.DateTimeField(auto_now_add=True)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
@@ -158,19 +187,21 @@ class Invoice(models.Model):
         ('overdue', 'overdue')
     ]
 
-    PAYMENT_METHODS = [
-        ('Cash', 'Cash'),
-        ('Bank Transfer', 'Bank Transfer'),
-        ('CreditCard', 'CreditCard'),
-        ('Check','Check')
-    ]
+    
 
     supplier = models.ForeignKey("Supplier", on_delete=models.CASCADE, related_name="invoices")
     order_id = models.CharField(max_length=100, blank=True, null=True)
     issue_date = models.DateField(default=timezone.now)
     due_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
-    payment_method = models.CharField(max_length=30, choices=PAYMENT_METHODS, default='Cash')
+    payment_method = models.ForeignKey(
+        PaymentMethod,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='supplier_invoices',
+        help_text="Payment method used for this invoice"
+    )
     notes = models.TextField(blank=True, null=True)
 
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -222,20 +253,22 @@ class Voucher(models.Model):
         ('Expense', 'Expense Payment'),
     ]
 
-    PAYMENT_METHODS = [
-        ('Cash', 'Cash'),
-        ('Bank Transfer', 'Bank Transfer'),
-        ('Check', 'Check'),
-        ('CreditCard', 'CreditCard'),
-    ]
+    
 
     voucher_number = models.CharField(max_length=100, unique=True)
     voucher_type = models.CharField(max_length=20, choices=VOUCHER_TYPES)
 
     date = models.DateField()
     amount = models.DecimalField(max_digits=12, decimal_places=2)
-    payment_method = models.CharField(max_length=30, choices=PAYMENT_METHODS, default="Cash")
-
+    
+    payment_method = models.ForeignKey(
+        PaymentMethod,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='vouchers',
+        help_text="Payment method used for this voucher"
+    )
     # Supplier voucher
     supplier = models.ForeignKey("Supplier", on_delete=models.CASCADE, null=True, blank=True)
 
