@@ -3,6 +3,7 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 from django_tenants.utils import schema_context
 from tenants.models import Tenant, Domain, Currency
+from django.db.utils import ProgrammingError
 import os
 
 
@@ -30,6 +31,18 @@ class Command(BaseCommand):
             action='store_true',
             help='Force setup even if already initialized',
         )
+
+    def table_exists(self, table_name, schema='public'):
+        """Check if a table exists in the database."""
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = %s 
+                    AND table_name = %s
+                );
+            """, [schema, table_name])
+            return cursor.fetchone()[0]
 
     def handle(self, *args, **options):
         self.stdout.write(self.style.SUCCESS('\n🚀 Starting project setup...\n'))
@@ -67,6 +80,19 @@ class Command(BaseCommand):
         # Step 4: Ensure default currencies exist
         self.stdout.write(self.style.SUCCESS('\n💰 Setting up default currencies...'))
         with schema_context('public'):
+            # Check if the Currency table exists
+            if not self.table_exists('tenants_currency', 'public'):
+                self.stdout.write(self.style.WARNING('⚠ Currency table does not exist. Attempting to create it...'))
+                try:
+                    # Try to run migrations again, forcing them if needed
+                    call_command('migrate', 'tenants', verbosity=1, interactive=False)
+                    # Also try migrate_schemas with --shared again
+                    call_command('migrate_schemas', '--shared', verbosity=1)
+                except Exception as e:
+                    self.stdout.write(self.style.ERROR(f'✗ Failed to create Currency table: {e}'))
+                    self.stdout.write(self.style.ERROR('✗ Please ensure migrations are properly applied.'))
+                    return
+            
             default_currencies = [
                 {'code': 'USD', 'name': 'US Dollar', 'symbol': '$', 'is_active': True},
                 {'code': 'SAR', 'name': 'Saudi Riyal', 'symbol': 'ر.س', 'is_active': True},
@@ -75,15 +101,26 @@ class Command(BaseCommand):
                 {'code': 'AED', 'name': 'UAE Dirham', 'symbol': 'د.إ', 'is_active': True},
             ]
 
-            for currency_data in default_currencies:
-                currency, created = Currency.objects.get_or_create(
-                    code=currency_data['code'],
-                    defaults=currency_data
-                )
-                if created:
-                    self.stdout.write(self.style.SUCCESS(f'  ✓ Created currency: {currency.code}'))
+            try:
+                for currency_data in default_currencies:
+                    currency, created = Currency.objects.get_or_create(
+                        code=currency_data['code'],
+                        defaults=currency_data
+                    )
+                    if created:
+                        self.stdout.write(self.style.SUCCESS(f'  ✓ Created currency: {currency.code}'))
+                    else:
+                        self.stdout.write(self.style.SUCCESS(f'  ✓ Currency exists: {currency.code}'))
+            except ProgrammingError as e:
+                if 'does not exist' in str(e):
+                    self.stdout.write(self.style.ERROR(f'✗ Currency table still does not exist: {e}'))
+                    self.stdout.write(self.style.ERROR('✗ Please check your database migrations.'))
+                    return
                 else:
-                    self.stdout.write(self.style.SUCCESS(f'  ✓ Currency exists: {currency.code}'))
+                    raise
+            except Exception as e:
+                self.stdout.write(self.style.ERROR(f'✗ Failed to set up currencies: {e}'))
+                return
 
         # Step 5: Set up public tenant
         if not options['skip_public_tenant']:
