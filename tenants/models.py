@@ -68,7 +68,14 @@ class Tenant(TenantMixin):
                 default_currency = Currency.objects.get(code='USD')
                 self.Currency = default_currency
             except Currency.DoesNotExist:
-                pass
+                # If USD doesn't exist, create it (fallback for edge cases)
+                default_currency = Currency.objects.create(
+                    code='USD',
+                    name='US Dollar',
+                    symbol='$',
+                    is_active=True
+                )
+                self.Currency = default_currency
         super().save(*args, **kwargs)
 
     def check_and_deactivate(self):

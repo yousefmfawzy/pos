@@ -10,12 +10,19 @@ echo "🚀 Starting pos Backend..."
 export ENVIRONMENT=${ENVIRONMENT:-production}
 echo "🔧 Environment: $ENVIRONMENT"
 
-# Run shared migrations first (creates Currency table in public schema)
-echo "📊 Running shared migrations..."
-python manage.py migrate_schemas --shared || {
-    echo "❌ Shared migrations failed!"
+# Run complete project setup
+echo "📦 Running project setup..."
+python manage.py setup_project --skip-static || {
+    echo "❌ Project setup failed!"
     exit 1
 }
+
+# Run shared migrations first (creates Currency table in public schema)
+# echo "📊 Running shared migrations..."
+# python manage.py migrate_schemas --shared || {
+#     echo "❌ Shared migrations failed!"
+#     exit 1
+# }
 
 echo "📊 Running tenant migrations..."
 python manage.py migrate_schemas || {
