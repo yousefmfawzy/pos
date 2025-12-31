@@ -65,11 +65,14 @@ class Tenant(TenantMixin):
 
     def save(self, *args, **kwargs):
         # Set default currency to USD if not set
+        
         if not self.Currency_id:
+            currency_set = False
             try:
                 with schema_context(get_public_schema_name()):
                     default_currency = Currency.objects.get(code='USD')
                     self.Currency = default_currency
+                    currency_set = True
             except Currency.DoesNotExist:
                  # If still no currency, try to create USD
                 try:
@@ -81,8 +84,8 @@ class Tenant(TenantMixin):
                             is_active=True
                         )
                         self.Currency = default_currency
-                except Exception:
-                    # Last resort: pass and let it fail if DB constraint requires it
+                        currency_set = True
+                except Exception:      # Last resort: pass and let it fail if DB constraint requires it
                     pass
         super().save(*args, **kwargs)
 
