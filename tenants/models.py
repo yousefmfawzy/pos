@@ -65,15 +65,52 @@ class Tenant(TenantMixin):
 
     def save(self, *args, **kwargs):
         # Set default currency to USD if not set
+        # #region agent log
+        import json
+        try:
+            with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "A", "location": "tenants/models.py:66", "message": "Tenant.save() entry", "data": {"Currency_id": self.Currency_id, "Currency": str(self.Currency) if self.Currency else None, "has_Currency": hasattr(self, 'Currency')}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+        except: pass
+        # #endregion
         
         if not self.Currency_id:
+            # #region agent log
+            try:
+                with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "A", "location": "tenants/models.py:69", "message": "Currency_id is falsy, attempting to set default", "data": {"Currency_id": self.Currency_id, "Currency_id_type": str(type(self.Currency_id))}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+            except: pass
+            # #endregion
             currency_set = False
             try:
                 with schema_context(get_public_schema_name()):
+                    # #region agent log
+                    try:
+                        with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/models.py:72", "message": "Inside schema_context, attempting to get USD", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    except: pass
+                    # #endregion
                     default_currency = Currency.objects.get(code='USD')
+                    # #region agent log
+                    try:
+                        with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/models.py:74", "message": "USD currency found", "data": {"currency_id": default_currency.id, "currency_code": default_currency.code}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    except: pass
+                    # #endregion
                     self.Currency = default_currency
                     currency_set = True
+                    # #region agent log
+                    try:
+                        with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/models.py:75", "message": "Currency assigned to self.Currency", "data": {"Currency_id": self.Currency_id, "Currency": str(self.Currency) if self.Currency else None}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    except: pass
+                    # #endregion
             except Currency.DoesNotExist:
+                # #region agent log
+                try:
+                    with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/models.py:76", "message": "USD currency DoesNotExist, attempting to create", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
+                # #endregion
                  # If still no currency, try to create USD
                 try:
                     with schema_context(get_public_schema_name()):
@@ -85,8 +122,34 @@ class Tenant(TenantMixin):
                         )
                         self.Currency = default_currency
                         currency_set = True
-                except Exception:      # Last resort: pass and let it fail if DB constraint requires it
+                        # #region agent log
+                        try:
+                            with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/models.py:87", "message": "USD currency created and assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                        except: pass
+                        # #endregion
+                except Exception as e:      # Last resort: pass and let it fail if DB constraint requires it
+                    # #region agent log
+                    try:
+                        with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "C", "location": "tenants/models.py:88", "message": "Exception caught in currency creation, silently passing", "data": {"exception_type": str(type(e)), "exception_message": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    except: pass
+                    # #endregion
                     pass
+        else:
+            # #region agent log
+            try:
+                with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "A", "location": "tenants/models.py:90", "message": "Currency_id is truthy, skipping default assignment", "data": {"Currency_id": self.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+            except: pass
+            # #endregion
+        
+        # #region agent log
+        try:
+            with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "A", "location": "tenants/models.py:90", "message": "Before super().save(), final Currency state", "data": {"Currency_id": self.Currency_id, "Currency": str(self.Currency) if self.Currency else None, "has_Currency": hasattr(self, 'Currency')}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+        except: pass
+        # #endregion
         super().save(*args, **kwargs)
 
     def check_and_deactivate(self):
