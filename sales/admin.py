@@ -12,7 +12,8 @@ from .models import (Product,
                     PurchaseOrderItem,
                     Returns_of_supplier,
                     SupplierReturn,
-                    CustomerReturn
+                    CustomerReturn,
+                    PaymentMethod
                      )
 
 admin.site.register(Product)
@@ -29,6 +30,30 @@ admin.site.register(Voucher)
 admin.site.register(SupplierReturn)
 admin.site.register(CustomerReturn)
 
+
+@admin.register(PaymentMethod)
+class PaymentMethodAdmin(admin.ModelAdmin):
+    list_display = ['name', 'code', 'is_active', 'display_order', 'requires_confirmation', 'created_at']
+    list_filter = ['is_active', 'requires_confirmation', 'created_at']
+    search_fields = ['name', 'code']
+    ordering = ['display_order', 'name']
+    readonly_fields = ['created_at', 'updated_at']
+    
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'code', 'description')
+        }),
+        ('Display Settings', {
+            'fields': ('display_order', 'icon', 'is_active')
+        }),
+        ('Configuration', {
+            'fields': ('requires_confirmation',)
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
 
 
 

@@ -320,7 +320,8 @@ This plan implements eight new features for the SaaS POS system:
 
 - SaaS admin: `IsAdminUser`
 - Manager: `IsManager` (tenant-scoped)
-
+-----------------------------
+----------------------------------
 ### 8. Request Monitoring System
 
 **Overview**:
@@ -439,78 +440,4 @@ Create a comprehensive monitoring system to track all HTTP requests from both te
 - `cleanup_old_logs.py` - Command to delete logs older than retention period
 - `export_logs.py` - Command to export logs to CSV/JSON file
 
-## File Changes Summary
 
-### New Files
-
-- `app/middleware.py` - Request monitoring middleware
-- `app/serializers.py` - Request log serializers
-- `app/management/commands/cleanup_old_logs.py` - Log cleanup command
-- `app/management/commands/export_logs.py` - Log export command
-
-### Modified Files
-
-1. `tenants/models.py` - Add Currency, MeasureUnit, BusinessCategory models; update Tenant model
-2. `tenants/views.py` - Add currency/measure-unit/business-category views; enhance tenant deletion; add backup view
-3. `tenants/serializers.py` - Add serializers for new models; update TenantSerializer
-4. `tenants/urls.py` - Add new URL patterns
-5. `tenants/admin.py` - Register new models
-6. `tenants/dns_manager.py` - Enhance DNS deletion for both domains
-7. `sales/models.py` - Add PaymentMethod and TenantCategory models; update Order, Invoice, Voucher, and Product models
-8. `sales/views.py` - Add payment method and category management views; add backup view
-9. `sales/serializers.py` - Add payment method and category serializers
-10. `sales/urls.py` - Add payment method, category, and backup endpoints
-11. `sales/admin.py` - Register PaymentMethod and TenantCategory models
-12. `customer/models.py` - Update Invoice model to use ForeignKey to PaymentMethod
-13. `app/models.py` - Add RequestLog model
-14. `app/views.py` - Add request log views and statistics endpoints
-15. `app/urls.py` - Add request log URL patterns
-16. `app/admin.py` - Register RequestLog model with filters and actions
-17. `backend/settings.py` - Add monitoring settings and register middleware
-
-### Migrations
-
-1. `tenants/migrations/XXXX_add_currency_model.py`
-2. `tenants/migrations/XXXX_update_tenant_currency_to_fk.py`
-3. `sales/migrations/XXXX_add_payment_method_model.py`
-4. `sales/migrations/XXXX_create_initial_payment_methods.py` (data migration)
-5. `sales/migrations/XXXX_update_order_payment_type_to_fk.py`
-6. `sales/migrations/XXXX_update_invoice_payment_method_to_fk.py`
-7. `sales/migrations/XXXX_update_voucher_payment_method_to_fk.py`
-8. `customer/migrations/XXXX_update_invoice_payment_method_to_fk.py`
-9. `tenants/migrations/XXXX_add_measure_unit_model.py`
-10. `tenants/migrations/XXXX_add_business_category_model.py`
-11. `sales/migrations/XXXX_add_tenant_category_model.py`
-12. `sales/migrations/XXXX_update_product_category_to_fk.py`
-13. `sales/migrations/XXXX_update_product_unit_type_to_fk.py`
-14. `app/migrations/XXXX_add_request_log_model.py`
-15. `app/migrations/XXXX_add_request_log_indexes.py`
-
-## Testing Considerations
-
-1. Test currency selection during tenant creation
-2. Test payment method creation and management from admin panel
-3. Test payment method assignment to orders, invoices, and vouchers
-4. Test payment method deactivation doesn't break existing records
-5. Test payment method display order functionality
-6. Test measure unit assignment to products
-7. Test business category creation and listing
-8. Test tenant deletion removes both DNS records
-9. Test manager can create categories based on business categories
-10. Test backup generation and download for both SaaS admin and Manager
-11. Verify permissions for all new endpoints
-12. Test request logging captures all request types (GET, POST, PUT, DELETE, etc.)
-13. Test request logging for both tenant and SaaS admin requests
-14. Test statistics endpoints return accurate aggregated data
-15. Test log filtering and pagination
-16. Test log export functionality
-17. Test middleware doesn't break request flow on errors
-18. Test log retention and cleanup commands
-19. Verify performance impact of logging (response time overhead)
-20. Test payment method code uniqueness within tenant scope
-
-## Dependencies
-
-- No new Python packages required
-- `pg_dump` utility should be available in system PATH for backup functionality (or use Django's connection methods)
-- Optional: Consider `django-celery` for async log writing in high-traffic scenarios

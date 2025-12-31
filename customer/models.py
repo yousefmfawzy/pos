@@ -1,5 +1,5 @@
 from django.db import models
-from sales.models import OrderItem,Product,Order
+from sales.models import OrderItem,Product,Order, PaymentMethod
 # Create your models here.
 
 class Customer (models.Model):
@@ -24,7 +24,14 @@ class Invoice (models.Model):
     customer_name = models.CharField(max_length=255)
     customer_phone = models.CharField(max_length=30)
     notes = models.TextField(blank = True)
-    payment_method = models.CharField(max_length=100,blank = True, null = True)
+    payment_method = models.ForeignKey(
+            PaymentMethod,
+            on_delete=models.SET_NULL,
+            null=True,
+            blank=True,
+            related_name='customer_invoices',
+            help_text="Payment method used for this invoice"
+        )   
     status = models.CharField(max_length=100,null=True,blank = True)
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
     tax = models.DecimalField(max_digits=5, decimal_places=2, default=0,blank=True,null=True)  # percentage %
