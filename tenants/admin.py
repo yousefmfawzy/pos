@@ -146,16 +146,57 @@ class TenantAdmin(admin.ModelAdmin):
         else:
             # #region agent log
             try:
-                with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
+                with open(log_path, 'a', encoding='utf-8') as f:
                     f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "D", "location": "tenants/admin.py:51", "message": "Admin: Currency_id is truthy, skipping default assignment", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-            except: pass
+            except:
+                try:
+                    with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "D", "location": "tenants/admin.py:51", "message": "Admin: Currency_id truthy", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
             # #endregion
+        
+        # Ensure Currency is set before calling super().save_model()
+        if not obj.Currency_id:
+            # #region agent log
+            try:
+                with open(log_path, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:115", "message": "CRITICAL: Admin Currency_id still None before super().save_model()", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+            except:
+                try:
+                    with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:115", "message": "CRITICAL: Admin Currency_id still None", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
+            # #endregion
+            # Last resort: try to get ANY currency
+            try:
+                with schema_context(get_public_schema_name()):
+                    any_currency = Currency.objects.first()
+                    if any_currency:
+                        obj.Currency = any_currency
+                        # #region agent log
+                        try:
+                            with open(log_path, 'a', encoding='utf-8') as f:
+                                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:122", "message": "Admin: Last resort - assigned any currency", "data": {"currency_id": any_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                        except: pass
+                        # #endregion
+            except Exception as e:
+                # #region agent log
+                try:
+                    with open(log_path, 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:125", "message": "Admin: Last resort failed", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
+                # #endregion
+                raise ValueError("Currency is required but could not be set automatically. Please ensure at least one Currency exists in the public schema.")
         
         # #region agent log
         try:
-            with open('d:\\projects\\pos\\.cursor\\debug.log', 'a', encoding='utf-8') as f:
-                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "D", "location": "tenants/admin.py:52", "message": "Admin: Before super().save_model(), final Currency state", "data": {"Currency_id": obj.Currency_id, "Currency": str(obj.Currency) if obj.Currency else None}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-        except: pass
+            with open(log_path, 'a', encoding='utf-8') as f:
+                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "D", "location": "tenants/admin.py:130", "message": "Admin: Before super().save_model(), final Currency state", "data": {"Currency_id": obj.Currency_id, "Currency": str(obj.Currency) if obj.Currency else None}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+        except:
+            try:
+                with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "D", "location": "tenants/admin.py:130", "message": "Admin: Before super().save_model()", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+            except: pass
         # #endregion
         super().save_model(request, obj, form, change)
 
