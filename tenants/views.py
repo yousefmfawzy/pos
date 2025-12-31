@@ -118,6 +118,8 @@ class TenantListCreateView(generics.ListCreateAPIView):
             return super().create(request, *args, **kwargs)
         except Exception as e:
             import traceback
+            import logging
+            logger = logging.getLogger(__name__)
             error_details = str(e)
             traceback_str = traceback.format_exc()
             logger.error(f"Error creating tenant: {error_details}\n{traceback_str}")

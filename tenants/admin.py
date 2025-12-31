@@ -86,14 +86,14 @@ class TenantAdmin(admin.ModelAdmin):
                 # #region agent log
                 try:
                     with open(log_path, 'a', encoding='utf-8') as f:
-                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:30", "message": "Admin: USD currency DoesNotExist, trying alternatives", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:85", "message": "Admin: USD currency DoesNotExist, trying alternatives", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
                 except:
                     try:
                         with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
-                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:30", "message": "Admin: USD DoesNotExist", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:85", "message": "Admin: USD DoesNotExist", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
                     except: pass
                 # #endregion
-                # If USD doesn't exist, try to get any active currency
+                # Try to get any active currency first
                 try:
                     with schema_context(get_public_schema_name()):
                         default_currency = Currency.objects.filter(is_active=True).first()
@@ -102,12 +102,8 @@ class TenantAdmin(admin.ModelAdmin):
                             # #region agent log
                             try:
                                 with open(log_path, 'a', encoding='utf-8') as f:
-                                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:35", "message": "Admin: Alternative active currency found and assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                            except:
-                                try:
-                                    with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
-                                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:35", "message": "Admin: Alternative currency assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                                except: pass
+                                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:99", "message": "Admin: Alternative active currency found and assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                            except: pass
                             # #endregion
                         else:
                             # Create USD if no currencies exist
@@ -121,28 +117,27 @@ class TenantAdmin(admin.ModelAdmin):
                             # #region agent log
                             try:
                                 with open(log_path, 'a', encoding='utf-8') as f:
-                                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:45", "message": "Admin: USD currency created and assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                            except:
-                                try:
-                                    with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
-                                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:45", "message": "Admin: USD created", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                                except: pass
+                                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "B", "location": "tenants/admin.py:113", "message": "Admin: USD currency created and assigned", "data": {"currency_id": default_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                            except: pass
                             # #endregion
                 except Exception as e:
                     # #region agent log
                     try:
                         with open(log_path, 'a', encoding='utf-8') as f:
-                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "C", "location": "tenants/admin.py:46", "message": "Admin: Exception caught in currency assignment", "data": {"exception_type": str(type(e)), "exception_message": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                    except:
-                        try:
-                            with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
-                                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "C", "location": "tenants/admin.py:46", "message": "Admin: Exception in currency assignment", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
-                        except: pass
+                            f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "C", "location": "tenants/admin.py:118", "message": "Admin: Exception in alternative currency lookup/creation", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    except: pass
                     # #endregion
-                    # Log the error but let the model's save() handle it
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Failed to set default currency in admin: {e}")
+                    # Don't pass silently - let it fall through to critical check
+                    pass
+            except Exception as e:
+                # #region agent log
+                try:
+                    with open(log_path, 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "C", "location": "tenants/admin.py:125", "message": "Admin: Exception in USD lookup", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
+                # #endregion
+                # Don't pass silently - let it fall through to critical check
+                pass
         else:
             # #region agent log
             try:
@@ -160,33 +155,52 @@ class TenantAdmin(admin.ModelAdmin):
             # #region agent log
             try:
                 with open(log_path, 'a', encoding='utf-8') as f:
-                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:115", "message": "CRITICAL: Admin Currency_id still None before super().save_model()", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                    f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:130", "message": "CRITICAL: Admin Currency_id still None before super().save_model()", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
             except:
                 try:
                     with open('/tmp/debug.log', 'a', encoding='utf-8') as f:
-                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:115", "message": "CRITICAL: Admin Currency_id still None", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:130", "message": "CRITICAL: Admin Currency_id still None", "data": {}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
                 except: pass
             # #endregion
-            # Last resort: try to get ANY currency
+            # Last resort: try to get ANY currency (active or inactive)
+            currency_found = False
             try:
                 with schema_context(get_public_schema_name()):
-                    any_currency = Currency.objects.first()
+                    # Try active first
+                    any_currency = Currency.objects.filter(is_active=True).first()
+                    if not any_currency:
+                        # If no active, get any currency
+                        any_currency = Currency.objects.first()
                     if any_currency:
                         obj.Currency = any_currency
+                        currency_found = True
                         # #region agent log
                         try:
                             with open(log_path, 'a', encoding='utf-8') as f:
-                                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:122", "message": "Admin: Last resort - assigned any currency", "data": {"currency_id": any_currency.id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                                f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:145", "message": "Admin: Last resort - assigned any currency", "data": {"currency_id": any_currency.id, "currency_code": any_currency.code}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
                         except: pass
                         # #endregion
             except Exception as e:
                 # #region agent log
                 try:
                     with open(log_path, 'a', encoding='utf-8') as f:
-                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:125", "message": "Admin: Last resort failed", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:150", "message": "Admin: Last resort failed", "data": {"exception": str(e)}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
                 except: pass
                 # #endregion
-                raise ValueError("Currency is required but could not be set automatically. Please ensure at least one Currency exists in the public schema.")
+                currency_found = False
+            
+            if not currency_found or not obj.Currency_id:
+                # #region agent log
+                try:
+                    with open(log_path, 'a', encoding='utf-8') as f:
+                        f.write(json.dumps({"sessionId": "debug-session", "runId": "run1", "hypothesisId": "E", "location": "tenants/admin.py:155", "message": "CRITICAL: Admin cannot proceed without Currency", "data": {"Currency_id": obj.Currency_id}, "timestamp": timezone.now().timestamp() * 1000}) + '\n')
+                except: pass
+                # #endregion
+                raise ValueError(
+                    "Currency is required but could not be set automatically. "
+                    "Please ensure at least one Currency exists in the public schema. "
+                    "The database requires Currency to be NOT NULL."
+                )
         
         # #region agent log
         try:

@@ -183,26 +183,52 @@ class TenantSerializer(serializers.ModelSerializer):
                         currency = Currency.objects.get(code='USD')
                         validated_data['Currency'] = currency
                 except Currency.DoesNotExist:
-                    pass
+                    # Remove Currency if set to None, so model's save() can handle it
+                    validated_data.pop('Currency', None)
         else:
             # Default to USD if no currency provided
             try:
                 with schema_context(get_public_schema_name()):
-                        currency = Currency.objects.get(code='USD')
-                        validated_data['Currency'] = currency
+                    currency = Currency.objects.get(code='USD')
+                    validated_data['Currency'] = currency
             except Currency.DoesNotExist:
-                pass
+                # Remove Currency if set to None, so model's save() can handle it
+                validated_data.pop('Currency', None)
         
+        # Remove Currency if it's explicitly None
+        if validated_data.get('Currency') is None:
+            validated_data.pop('Currency', None)
 
-         # Ensure Currency is set - if still not set, try to get any active currency
+        # Ensure Currency is set - if still not set, try multiple fallback strategies
         if 'Currency' not in validated_data or validated_data.get('Currency') is None:
+            currency_set = False
+            # Try active currencies first
             try:
                 with schema_context(get_public_schema_name()):
                     currency = Currency.objects.filter(is_active=True).first()
                     if currency:
                         validated_data['Currency'] = currency
+                        currency_set = True
             except Exception:
                 pass
+            
+            # If still not set, try any currency (active or inactive)
+            if not currency_set:
+                try:
+                    with schema_context(get_public_schema_name()):
+                        currency = Currency.objects.first()
+                        if currency:
+                            validated_data['Currency'] = currency
+                            currency_set = True
+                except Exception:
+                    pass
+            
+            # If still not set, raise an error
+            if not currency_set:
+                raise serializers.ValidationError(
+                    "Currency is required but could not be set automatically. "
+                    "Please ensure at least one Currency exists in the public schema."
+                )
         # Auto-generate subdomain if requested and not provided
         auto_generate = validated_data.pop('subdomain_auto_generated', True)
         subdomain = validated_data.get('subdomain')
