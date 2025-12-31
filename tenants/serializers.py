@@ -8,6 +8,9 @@ from .models import Domain         #subdomain
 from .subdomain_manager import subdomain_manager
 from django.db import transaction
 import logging
+from django_tenants.utils import schema_context, get_public_schema_name
+
+
 
 logger = logging.getLogger(__name__)
 
@@ -170,23 +173,36 @@ class TenantSerializer(serializers.ModelSerializer):
         if currency_code:
             currency_code = currency_code.upper().strip()
             try:
-                currency = Currency.objects.get(code=currency_code, is_active=True)
-                validated_data['Currency'] = currency
+                with schema_context(get_public_schema_name()):
+                    currency = Currency.objects.get(code=currency_code, is_active=True)
+                    validated_data['Currency'] = currency
             except Currency.DoesNotExist:
                 # Default to USD if currency not found
                 try:
-                    currency = Currency.objects.get(code='USD')
-                    validated_data['Currency'] = currency
+                    with schema_context(get_public_schema_name()):
+                        currency = Currency.objects.get(code='USD')
+                        validated_data['Currency'] = currency
                 except Currency.DoesNotExist:
                     pass
         else:
             # Default to USD if no currency provided
             try:
-                currency = Currency.objects.get(code='USD')
-                validated_data['Currency'] = currency
+                with schema_context(get_public_schema_name()):
+                        currency = Currency.objects.get(code='USD')
+                        validated_data['Currency'] = currency
             except Currency.DoesNotExist:
                 pass
         
+
+         # Ensure Currency is set - if still not set, try to get any active currency
+        if 'Currency' not in validated_data or validated_data.get('Currency') is None:
+            try:
+                with schema_context(get_public_schema_name()):
+                    currency = Currency.objects.filter(is_active=True).first()
+                    if currency:
+                        validated_data['Currency'] = currency
+            except Exception:
+                pass
         # Auto-generate subdomain if requested and not provided
         auto_generate = validated_data.pop('subdomain_auto_generated', True)
         subdomain = validated_data.get('subdomain')
