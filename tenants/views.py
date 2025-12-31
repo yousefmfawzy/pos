@@ -110,6 +110,21 @@ class TenantListCreateView(generics.ListCreateAPIView):
         if self.request.method == "GET":
             return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
         return [permissions.IsAuthenticated()]
+    
+     
+    def create(self, request, *args, **kwargs):
+        """Override create to add better error handling."""
+        try:
+            return super().create(request, *args, **kwargs)
+        except Exception as e:
+            import traceback
+            error_details = str(e)
+            traceback_str = traceback.format_exc()
+            logger.error(f"Error creating tenant: {error_details}\n{traceback_str}")
+            return Response(
+                {"error": f"Failed to create tenant: {error_details}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class TenantDetailView(generics.RetrieveUpdateDestroyAPIView):
 

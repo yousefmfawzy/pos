@@ -2,6 +2,8 @@ from django.db import models
 from django_tenants.models import TenantMixin, DomainMixin
 from datetime import timedelta
 from django.utils import timezone
+from django_tenants.utils import schema_context, get_public_schema_name
+
 
 
 def default_extra_data():
@@ -65,17 +67,23 @@ class Tenant(TenantMixin):
         # Set default currency to USD if not set
         if not self.Currency_id:
             try:
-                default_currency = Currency.objects.get(code='USD')
-                self.Currency = default_currency
+                with schema_context(get_public_schema_name()):
+                    default_currency = Currency.objects.get(code='USD')
+                    self.Currency = default_currency
             except Currency.DoesNotExist:
-                # If USD doesn't exist, create it (fallback for edge cases)
-                default_currency = Currency.objects.create(
-                    code='USD',
-                    name='US Dollar',
-                    symbol='$',
-                    is_active=True
-                )
-                self.Currency = default_currency
+                 # If still no currency, try to create USD
+                try:
+                    with schema_context(get_public_schema_name()):
+                        default_currency = Currency.objects.create(
+                            code='USD',
+                            name='US Dollar',
+                            symbol='$',
+                            is_active=True
+                        )
+                        self.Currency = default_currency
+                except Exception:
+                    # Last resort: pass and let it fail if DB constraint requires it
+                    pass
         super().save(*args, **kwargs)
 
     def check_and_deactivate(self):
