@@ -75,6 +75,7 @@ TENANT_APPS =[
     'tenantusers',
     'customer',
     'delivery',
+    'manager',
 
 ]
 SHARED_APPS = [
@@ -88,7 +89,7 @@ SHARED_APPS = [
     'corsheaders',
     'rest_framework',
     "rest_framework_simplejwt",
-    "tenants.apps.TenantsConfig",  # Use the app config instead of just 'tenants'
+    "tenants.apps.TenantsConfig", 
     "custom_auth"
 ]
 INSTALLED_APPS = list(SHARED_APPS + TENANT_APPS) 

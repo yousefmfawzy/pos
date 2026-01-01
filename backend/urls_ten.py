@@ -18,4 +18,5 @@ urlpatterns = [
     path("tenuser/", include("tenantusers.urls")), 
     path('seller/', include('sales.urls')),
     path('customer/', include('customer.urls')),
+    path('manager/', include('manager.urls')),  # Add this line
 ]

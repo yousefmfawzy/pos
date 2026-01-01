@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django_tenants.utils import schema_context, get_public_schema_name
 from .models import Tenant, Domain, Client, Currency, MeasureUnit
+from .models import BusinessCategory
+
 
 
 @admin.register(Currency)
@@ -86,3 +88,11 @@ class MeasureUnitAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         return qs
+
+
+@admin.register(BusinessCategory)
+class BusinessCategoryAdmin(admin.ModelAdmin):
+    list_display = ['name', 'is_active', 'created_at']
+    list_filter = ['is_active', 'created_at']
+    search_fields = ['name', 'description']
+    readonly_fields = ['created_at', 'updated_at']

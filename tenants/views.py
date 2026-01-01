@@ -10,6 +10,10 @@ from django.contrib.auth.hashers import make_password
 from rest_framework.permissions import IsAuthenticated,IsAdminUser
 from rest_framework import status, generics,permissions
 from django_tenants.utils import get_tenant_model, get_public_schema_name, schema_context
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 class CurrencyListCreateView(generics.ListCreateAPIView):

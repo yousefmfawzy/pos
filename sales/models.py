@@ -3,6 +3,7 @@ from django.contrib.postgres.fields import ArrayField
 from tenantusers.models import TenantUser
 from django.utils import timezone
 from tenants.models import MeasureUnit
+from manager.models import TenantCategory
 # from customer.models import Customer
 
 
@@ -67,13 +68,15 @@ class Product(models.Model):
     arabic_name = models.CharField(max_length=255,unique=True)
     english_name = models.CharField(max_length=255,unique=True)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length = 255 ,choices = [
-        ('main course','main course'),
-        ('side dish','side dish'),
-        ('beverages','beverages'),
-        ('desserts','desserts')
+    category = models.ForeignKey(
+        TenantCategory,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='products',
+        help_text="Product category"
+    )
 
-    ])
     price = models.DecimalField(max_digits=10, decimal_places=2)
     image = models.ImageField(upload_to='items/', blank=True)
     product_no = models.IntegerField(blank = True, null=True)
@@ -305,23 +308,6 @@ class CustomerReturn (models.Model):
 
     def __str__(self):
         return f"Return on {self.return_date}"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

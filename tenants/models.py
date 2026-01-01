@@ -146,3 +146,24 @@ class MeasureUnit(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.abbreviation})"
+
+
+class BusinessCategory(models.Model):
+    """
+    Business Category model for public schema.
+    These are template categories that managers can use as references
+    when creating their own tenant-specific categories.
+    """
+    name = models.CharField(max_length=255, unique=True, help_text="Category name (e.g., 'Restaurant', 'Retail', 'Cafe')")
+    description = models.TextField(blank=True, null=True, help_text="Optional description")
+    is_active = models.BooleanField(default=True, help_text="Whether this category template is active")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Business Category"
+        verbose_name_plural = "Business Categories"
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name

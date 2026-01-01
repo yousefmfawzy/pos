@@ -225,6 +225,9 @@ class TenantSerializer(serializers.ModelSerializer):
         validated_data["schema_name"] = validated_data['subdomain'].lower()
 
         tenant = Tenant.objects.create(**validated_data)
+
+
+        
         
         # Get both domain configurations
         frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')

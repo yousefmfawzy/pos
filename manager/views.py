@@ -1,0 +1,76 @@
+from django.shortcuts import render
+
+# Create your views here.
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from tenantusers.authentication import TenantJWTAuthentication
+from tenantusers.permissions import IsManager
+from django_tenants.utils import schema_context, get_public_schema_name
+from .models import TenantCategory
+from .serializers import TenantCategorySerializer, BusinessCategoryReadSerializer
+
+
+class TenantCategoryListCreateView(generics.ListCreateAPIView):
+    """
+    GET /manager/categories/ - List categories for current tenant (Manager)
+    POST /manager/categories/ - Create new category (Manager)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = TenantCategorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return TenantCategory.objects.filter(is_active=True).order_by('name')
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+class TenantCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET /manager/categories/<id>/ - Get category details
+    PUT/PATCH /manager/categories/<id>/ - Update category (Manager)
+    DELETE /manager/categories/<id>/ - Delete category (Manager)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = TenantCategorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return TenantCategory.objects.all()
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_destroy(self, instance):
+        """Soft delete by setting is_active=False"""
+        instance.is_active = False
+        instance.save()
+
+
+class BusinessCategoryListView(generics.ListAPIView):
+    """
+    GET /seller/business-categories/ - List available business categories to use as templates (Manager)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = BusinessCategoryReadSerializer
+    permission_classes = [IsAuthenticated, IsManager]
+
+    def get_queryset(self):
+        """Get business categories from public schema"""
+        with schema_context(get_public_schema_name()):
+            from tenants.models import BusinessCategory
+            return BusinessCategory.objects.filter(is_active=True).order_by('name')
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)

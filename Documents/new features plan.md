@@ -43,15 +43,17 @@ todos:
     status: pending
 ---
 
+
+# i finished first 3    ---- أنا خلصت أول 3
 # SaaS Multi-Tenant Features Implementation Plan
 
 ## Overview
 
 This plan implements eight new features for the SaaS POS system:
 
-1. [Currency management for tenants](#1-currency-management)
-2. [Payment method management for tenants](#2-payment-method-management)
-3. [Measure units management](#3-measure-units-management)
+1. [Currency management for tenants](#1-currency-management) [✓]
+2. [Payment method management for tenants](#2-payment-method-management) [✓]
+3. [Measure units management](#3-measure-units-management) [✓]
 4. [Business categories management](#4-business-categories-management)
 5. [Tenant deletion with subdomain cleanup](#5-tenant-deletion-with-subdomain-cleanup)
 6. [Manager-specific product categories](#6-manager-specific-categories)
