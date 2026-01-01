@@ -2,7 +2,7 @@ from rest_framework import generics, permissions
 from rest_framework.decorators import api_view ,permission_classes
 
 from tenantusers.models import TenantUser
-from .models import Tenant, Domain, Client, Currency
+from .models import Tenant, Domain, Client, Currency, MeasureUnit
 from . import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -302,3 +302,81 @@ def delete_client(request, client_id):
 
     client.delete()
     return Response({"message": "Client deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
+
+
+
+
+
+class MeasureUnitListCreateView(generics.ListCreateAPIView):
+    """List all measure units or create a new measure unit."""
+    serializer_class = serializers.MeasureUnitSerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        """Ensure MeasureUnit is queried from public schema."""
+        with schema_context(get_public_schema_name()):
+            return MeasureUnit.objects.all()
+    
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        return [permissions.IsAuthenticated()]
+    
+    def create(self, request, *args, **kwargs):
+        """Create measure unit in public schema."""
+        with schema_context(get_public_schema_name()):
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            self.perform_create(serializer)
+            headers = self.get_success_headers(serializer.data)
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+
+class MeasureUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Retrieve, update or delete a measure unit."""
+    serializer_class = serializers.MeasureUnitSerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        """Ensure MeasureUnit is queried from public schema."""
+        with schema_context(get_public_schema_name()):
+            return MeasureUnit.objects.all()
+    
+    def get_object(self):
+        """Get measure unit object from public schema."""
+        with schema_context(get_public_schema_name()):
+            return super().get_object()
+    
+    def get_permissions(self):
+        if self.request.method in {"GET", "PATCH", "PUT", "DELETE"}:
+            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        return [permissions.IsAuthenticated()]
+    
+    def update(self, request, *args, **kwargs):
+        """Update measure unit in public schema."""
+        with schema_context(get_public_schema_name()):
+            partial = kwargs.pop('partial', False)
+            instance = self.get_object()
+            serializer = self.get_serializer(instance, data=request.data, partial=partial)
+            serializer.is_valid(raise_exception=True)
+            self.perform_update(serializer)
+            return Response(serializer.data)
+    
+    def destroy(self, request, *args, **kwargs):
+        """Soft delete by setting is_active=False."""
+        with schema_context(get_public_schema_name()):
+            instance = self.get_object()
+            abbreviation = instance.abbreviation
+            instance.is_active = False
+            instance.save()
+            return Response(
+                {
+                    "message": f"Measure unit {abbreviation} (ID: {instance.id}) has been removed (deactivated).",
+                    "id": instance.id,
+                    "abbreviation": abbreviation,
+                    "is_active": False
+                },
+                status=status.HTTP_200_OK
+            )

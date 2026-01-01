@@ -124,7 +124,7 @@ This plan implements eight new features for the SaaS POS system:
 
 **API Endpoints** (`sales/views.py`, `sales/urls.py`):
 
-- `GET /seller/payment-methods/` - List all payment methods for current tenant (Manager)
+- `GET /seller/payment-methods/` - List all payment methods for current tenant 
 - `POST /seller/payment-methods/` - Create new payment method (Manager)
 - `GET /seller/payment-methods/<id>/` - Get payment method details
 - `PUT/PATCH /seller/payment-methods/<id>/` - Update payment method (Manager)

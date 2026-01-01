@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django_tenants.utils import schema_context, get_public_schema_name
-from .models import Tenant, Domain, Client, Currency
+from .models import Tenant, Domain, Client, Currency, MeasureUnit
 
 
 @admin.register(Currency)
@@ -76,3 +76,13 @@ class ClientAdmin(admin.ModelAdmin):
 
 admin.site.register(Client, ClientAdmin)
 
+@admin.register(MeasureUnit)
+class MeasureUnitAdmin(admin.ModelAdmin):
+    list_display = ('name', 'abbreviation', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'abbreviation')
+    ordering = ('name',)
+    
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs

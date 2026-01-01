@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Tenant, Domain, Client, Currency
+from .models import Tenant, Domain, Client, Currency, MeasureUnit
 import re
 from datetime import timedelta, date
 
@@ -319,3 +319,35 @@ class DomainSerializer(serializers.ModelSerializer):
         if not re.match(r'^[a-z0-9-]+(\.[a-z0-9-]+)*$', value):
             raise serializers.ValidationError("Domain must be lowercase and can only contain alphanumeric characters and hyphens.")
         return value
+
+
+
+
+class MeasureUnitSerializer(serializers.ModelSerializer):
+    """Serializer for MeasureUnit model."""
+    
+    class Meta:
+        model = MeasureUnit
+        fields = ['id', 'name', 'abbreviation', 'is_active']
+        read_only_fields = ['id']
+    
+    def validate_abbreviation(self, value):
+        """Validate abbreviation format."""
+        if not value:
+            raise serializers.ValidationError("Abbreviation is required.")
+        # Convert to lowercase and remove spaces
+        value = value.lower().strip()
+        if len(value) > 50:
+            raise serializers.ValidationError("Abbreviation must be 50 characters or less.")
+        return value
+    
+    def validate(self, attrs):
+        """Additional validation for abbreviation uniqueness."""
+        abbreviation = attrs.get('abbreviation', '').lower().strip()
+        if self.instance:  # Update case
+            if MeasureUnit.objects.filter(abbreviation=abbreviation).exclude(pk=self.instance.pk).exists():
+                raise serializers.ValidationError({"abbreviation": "A measure unit with this abbreviation already exists."})
+        else:  # Create case
+            if MeasureUnit.objects.filter(abbreviation=abbreviation).exists():
+                raise serializers.ValidationError({"abbreviation": "A measure unit with this abbreviation already exists."})
+        return attrs

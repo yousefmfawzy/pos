@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from tenantusers.models import TenantUser
 from django.utils import timezone
+from tenants.models import MeasureUnit
 # from customer.models import Customer
 
 
@@ -10,6 +11,8 @@ class PaymentMethod(models.Model):
     """
     Payment Method model for managing payment options per tenant.
     Each tenant can have their own set of payment methods.
+    Note: In django-tenants, each tenant schema is isolated, so payment methods
+    are automatically scoped to the current tenant's schema.
     """
     name = models.CharField(max_length=255, help_text="Display name (e.g., 'Cash', 'Credit Card', 'KNET')")
     code = models.CharField(max_length=100, unique=True, help_text="Internal code/identifier (e.g., 'cash', 'card', 'knet')")
@@ -78,19 +81,14 @@ class Product(models.Model):
     current_stock = models.IntegerField()
     min_stock = models.IntegerField()
     unit_size = models.DecimalField(max_digits=10, decimal_places=2)
-    unit_type = models.CharField(max_length=255,choices = [
-        ('gram','gram'),
-        ('kilogram','kilogram'),
-        ('liter','liter'),
-        ('mililiter','mililiter'),
-        ('piece','piece'),
-        ('box','box'),
-        ('carton','carton'),
-        ('bottle','bottle'),
-        ('can','can'),
-        ('pack','pack'),
-
-    ])
+    unit_type = models.ForeignKey(
+        MeasureUnit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='products',
+        help_text="Measurement unit for this product"
+    )
     status = models.CharField(max_length=255,default='In Stock')
     Supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE,blank=True,null=True)
     suspended =  models.BooleanField(blank= True, null = True,default= False)

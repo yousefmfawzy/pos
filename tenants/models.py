@@ -133,4 +133,16 @@ class Client(models.Model):
 
 
 
-    
+class MeasureUnit(models.Model):
+    """Measure Unit model for managing measurement units per tenant."""
+    name = models.CharField(max_length=255, help_text="Full name of the measure unit (e.g., 'Kilogram', 'Liter', 'Piece')")
+    abbreviation = models.CharField(max_length=50, unique=True, help_text="Abbreviation (e.g., 'kg', 'L', 'pcs')")
+    is_active = models.BooleanField(default=True, help_text="Whether this measure unit is active")
+
+    class Meta:
+        verbose_name = "Measure Unit"
+        verbose_name_plural = "Measure Units"
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.abbreviation})"
