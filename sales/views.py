@@ -424,7 +424,7 @@ class customerreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 
-class PaymentMethodListCreateView(generics.ListCreateAPIView):
+class CurrencyListCreateView(generics.ListCreateAPIView):
     """
     GET: List all payment methods for current tenant
     POST: Create new payment method (Manager only)
@@ -453,7 +453,7 @@ class PaymentMethodListCreateView(generics.ListCreateAPIView):
             # Re-raise if it's a different integrity error
             raise
 
-class PaymentMethodDetailView(generics.RetrieveUpdateDestroyAPIView):
+class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
     GET: Get payment method details
     PUT/PATCH: Update payment method (Manager only)
@@ -477,7 +477,7 @@ class PaymentMethodDetailView(generics.RetrieveUpdateDestroyAPIView):
         instance.save()
 
 
-class PaymentMethodActiveListView(generics.ListAPIView):
+class CurrencyActiveListView(generics.ListAPIView):
     """
     GET: List only active payment methods (for use in forms/dropdowns)
     """

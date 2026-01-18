@@ -46,3 +46,18 @@ class TenantCategorySerializer(serializers.ModelSerializer):
                     "Invalid business category ID or category is not active."
                 )
         return value
+    
+    def validate_name(self, value):
+        """Ensure category name is unique within the tenant"""
+        # Check if a category with this name already exists (excluding current instance if updating)
+        queryset = TenantCategory.objects.filter(name__iexact=value.strip())
+        
+        # If updating, exclude the current instance
+        if self.instance:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        
+        if queryset.exists():
+            raise serializers.ValidationError(
+                f"A category with the name '{value}' already exists in this tenant."
+            )
+        return value.strip()

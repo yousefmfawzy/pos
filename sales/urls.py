@@ -35,7 +35,7 @@ urlpatterns = [
     path('customerreturns/<int:pk>/',views.customerreturnDetailView.as_view()),
    
     # Payment Method endpoints
-    path('payment-methods/', views.PaymentMethodListCreateView.as_view(), name='payment-method-list-create'),
-    path('payment-methods/active/', views.PaymentMethodActiveListView.as_view(), name='payment-method-active-list'),
-    path('payment-methods/<int:pk>/', views.PaymentMethodDetailView.as_view(), name='payment-method-detail'),
+    path('currency/', views.CurrencyListCreateView.as_view(), name='currency-list-create'),
+    path('currency/active/', views.CurrencyActiveListView.as_view(), name='currency-active-list'),
+    path('currency/<int:pk>/', views.CurrencyDetailView.as_view(), name='currency-detail'),
 ]

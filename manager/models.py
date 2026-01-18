@@ -8,7 +8,7 @@ class TenantCategory(models.Model):
     Each tenant can create their own categories for organizing products.
     Managers can optionally link to a BusinessCategory template for reference.
     """
-    name = models.CharField(max_length=255, help_text="Category name")
+    name = models.CharField(max_length=255, help_text="Category name", unique=True)
     description = models.TextField(blank=True, null=True, help_text="Optional description")
     is_active = models.BooleanField(default=True, help_text="Whether this category is active")
     created_at = models.DateTimeField(auto_now_add=True)
