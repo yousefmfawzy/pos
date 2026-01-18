@@ -16,7 +16,9 @@ from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from .models import OrderItem, Product, SupplierReturn, Order, PaymentMethod
-from .serializers import SupplierReturnSerializer, PaymentMethodSerializer
+from .serializers import SupplierReturnSerializer
+from django.db import IntegrityError
+from rest_framework.exceptions import ValidationError
 
 
 
@@ -440,8 +442,16 @@ class PaymentMethodListCreateView(generics.ListCreateAPIView):
         return [IsAuthenticated(), IsManager()]
 
     def perform_create(self, serializer):
-        serializer.save()
-
+        try:
+            serializer.save()
+        except IntegrityError as e:
+            # Check if it's a unique constraint violation on code field
+            if 'sales_paymentmethod_code_key' in str(e) or 'code' in str(e).lower():
+                raise ValidationError({
+                    'code': ['A payment method with this code already exists.']
+                })
+            # Re-raise if it's a different integrity error
+            raise
 
 class PaymentMethodDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
