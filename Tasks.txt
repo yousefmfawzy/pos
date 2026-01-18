@@ -1,0 +1,1 @@
+post /manager/categories/    don't allow same name  

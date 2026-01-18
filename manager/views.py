@@ -54,6 +54,7 @@ class TenantCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
         """Soft delete by setting is_active=False"""
         instance.is_active = False
         instance.save()
+        return Response({"message": "Category deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
 
 
 class BusinessCategoryListView(generics.ListAPIView):
