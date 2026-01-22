@@ -4,6 +4,90 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def migrate_category_field(apps, schema_editor):
+    """Migrate category field from CharField to ForeignKey, handling cases where column may not exist"""
+    with schema_editor.connection.cursor() as cursor:
+        # Check if category_id column already exists (already migrated)
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category_id'
+        """)
+        if cursor.fetchone():
+            # Already exists as ForeignKey, nothing to do
+            return
+        
+        # Check if old category column exists (CharField)
+        cursor.execute("""
+            SELECT column_name, data_type
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category'
+        """)
+        result = cursor.fetchone()
+        
+        if result:
+            column_name, data_type = result
+            # Old CharField exists - convert it to ForeignKey
+            # Drop the old column
+            cursor.execute("ALTER TABLE sales_product DROP COLUMN category")
+        
+        # Create the new ForeignKey column (category_id) if it doesn't exist
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category_id'
+        """)
+        if not cursor.fetchone():
+            cursor.execute("""
+                ALTER TABLE sales_product 
+                ADD COLUMN category_id INTEGER NULL
+            """)
+        
+        # Add foreign key constraint if it doesn't exist
+        cursor.execute("""
+            SELECT constraint_name 
+            FROM information_schema.table_constraints 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND constraint_name='sales_product_category_id_fk'
+        """)
+        if not cursor.fetchone():
+            cursor.execute("""
+                ALTER TABLE sales_product 
+                ADD CONSTRAINT sales_product_category_id_fk 
+                FOREIGN KEY (category_id) 
+                REFERENCES manager_tenantcategory(id) 
+                ON DELETE SET NULL
+            """)
+
+
+def reverse_migrate_category_field(apps, schema_editor):
+    """Reverse operation - convert back to CharField if needed"""
+    with schema_editor.connection.cursor() as cursor:
+        # Check if category_id column exists
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category_id'
+        """)
+        if cursor.fetchone():
+            # Drop the foreign key column
+            cursor.execute("ALTER TABLE sales_product DROP COLUMN category_id")
+            # Add back as CharField (optional - you may not want to reverse this)
+            cursor.execute("""
+                ALTER TABLE sales_product 
+                ADD COLUMN category VARCHAR(255) NULL
+            """)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -13,14 +97,23 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterField(
-            model_name='product',
-            name='category',
-            field=models.ForeignKey(blank=True, help_text='Product category', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='manager.tenantcategory'),
+        migrations.RunPython(
+            migrate_category_field,
+            reverse_migrate_category_field,
         ),
-        migrations.AlterField(
-            model_name='product',
-            name='unit_type',
-            field=models.ForeignKey(blank=True, help_text='Measurement unit for this product', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='tenants.measureunit'),
+        migrations.SeparateDatabaseAndState(
+            database_operations=[],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='product',
+                    name='category',
+                    field=models.ForeignKey(blank=True, help_text='Product category', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='manager.tenantcategory'),
+                ),
+                migrations.AlterField(
+                    model_name='product',
+                    name='unit_type',
+                    field=models.ForeignKey(blank=True, help_text='Measurement unit for this product', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='tenants.measureunit'),
+                ),
+            ],
         ),
     ]
