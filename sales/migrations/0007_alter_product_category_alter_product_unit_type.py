@@ -91,7 +91,7 @@ def reverse_migrate_category_field(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manager', '0002_remove_tenantcategory_business_category_id_and_more'),
+        ('manager', '0004_remove_tenantcategory_business_category_id_and_more'),
         ('sales', '0006_paymentmethod_alter_invoice_payment_method_and_more'),
         ('tenants', '0004_businesscategory'),
     ]
