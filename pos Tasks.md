@@ -1,6 +1,10 @@
-## post /manager/categories/    don't allow same name
+## can't remove categories from the Django panel
 
 ## 
+
+Return of supplier
+
+===
 
 ## 4\. Business Categories Management
 
@@ -16,5 +20,9 @@
 
 ## 8\. Request Monitoring System
 
-## نظام مراقبة الطلبات  
+## نظام مراقبة الطلبات
+
+
+
+
 

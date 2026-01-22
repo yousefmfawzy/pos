@@ -29,6 +29,15 @@ class TenantCategoryListCreateView(generics.ListCreateAPIView):
         return [IsAuthenticated(), IsManager()]
 
     def perform_create(self, serializer):
+        name = serializer.validated_data.get('name')
+    
+        # Check if a category with this name already exists
+        if TenantCategory.objects.filter(name__iexact=name.strip()).exists():
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError(
+                {'name': [f"A category with the name '{name}' already exists."]}
+            )
+    
         serializer.save()
 
 
