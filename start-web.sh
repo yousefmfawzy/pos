@@ -10,11 +10,43 @@ echo "🚀 Starting pos Backend..."
 export ENVIRONMENT=${ENVIRONMENT:-production}
 echo "🔧 Environment: $ENVIRONMENT"
 
-# Fix migration history BEFORE setup_project
+# Fix migration history by directly inserting into django_migrations table
 echo "🔧 Fixing migration history..."
-# Use migrate_schemas with fake flag for public schema
-python manage.py migrate_schemas --shared --fake manager 0003 2>/dev/null || true
-python manage.py migrate_schemas --shared --fake manager 0004 2>/dev/null || true
+python << 'EOF'
+import os
+import django
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
+django.setup()
+
+from django.db import connection
+
+with connection.cursor() as cursor:
+    # Check if manager.0003 is already recorded
+    cursor.execute("""
+        SELECT COUNT(*) FROM django_migrations 
+        WHERE app = 'manager' AND name = '0003_remove_tenantcategory_business_category_id_and_more'
+    """)
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO django_migrations (app, name, applied) 
+            VALUES ('manager', '0003_remove_tenantcategory_business_category_id_and_more', NOW())
+        """)
+        print("✓ Marked manager.0003 as applied")
+    
+    # Check if manager.0004 is already recorded
+    cursor.execute("""
+        SELECT COUNT(*) FROM django_migrations 
+        WHERE app = 'manager' AND name = '0004_remove_tenantcategory_business_category_id_and_more'
+    """)
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO django_migrations (app, name, applied) 
+            VALUES ('manager', '0004_remove_tenantcategory_business_category_id_and_more', NOW())
+        """)
+        print("✓ Marked manager.0004 as applied")
+
+connection.close()
+EOF
 
 # Run complete project setup
 echo "📦 Running project setup..."
