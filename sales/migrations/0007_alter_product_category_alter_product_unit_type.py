@@ -4,6 +4,113 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def migrate_category_data(apps, schema_editor):
+    """Migrate category data from CharField to ForeignKey"""
+    Product = apps.get_model('sales', 'Product')
+    TenantCategory = apps.get_model('manager', 'TenantCategory')
+    
+    # Get all unique category values from products
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT DISTINCT category 
+            FROM sales_product 
+            WHERE category IS NOT NULL 
+            AND category != ''
+        """)
+        category_values = [row[0] for row in cursor.fetchall()]
+    
+    # Create TenantCategory records for each unique category value
+    category_map = {}
+    for category_name in category_values:
+        if category_name:
+            # Get or create the category
+            category, created = TenantCategory.objects.get_or_create(
+                name=category_name,
+                defaults={'is_active': True}
+            )
+            category_map[category_name] = category.id
+    
+    # Update products to use the new category_id
+    with schema_editor.connection.cursor() as cursor:
+        for category_name, category_id in category_map.items():
+            cursor.execute("""
+                UPDATE sales_product 
+                SET category_id = %s 
+                WHERE category = %s
+            """, [category_id, category_name])
+
+
+def reverse_migrate_category_data(apps, schema_editor):
+    """Reverse migration - convert back to string values"""
+    Product = apps.get_model('sales', 'Product')
+    TenantCategory = apps.get_model('manager', 'TenantCategory')
+    
+    with schema_editor.connection.cursor() as cursor:
+        # Get all products with category_id and update category field
+        cursor.execute("""
+            SELECT sp.id, tc.name 
+            FROM sales_product sp
+            JOIN manager_tenantcategory tc ON sp.category_id = tc.id
+        """)
+        for product_id, category_name in cursor.fetchall():
+            cursor.execute("""
+                UPDATE sales_product 
+                SET category = %s 
+                WHERE id = %s
+            """, [category_name, product_id])
+
+
+def migrate_category_field_structure(apps, schema_editor):
+    """Handle the database structure change"""
+    with schema_editor.connection.cursor() as cursor:
+        # Check if category_id column already exists
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category_id'
+        """)
+        if cursor.fetchone():
+            # Already exists, nothing to do
+            return
+        
+        # Check if old category column exists
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category'
+        """)
+        if cursor.fetchone():
+            # Drop the old column
+            cursor.execute("ALTER TABLE sales_product DROP COLUMN category")
+        
+        # Create the new ForeignKey column
+        cursor.execute("""
+            ALTER TABLE sales_product 
+            ADD COLUMN category_id INTEGER NULL
+        """)
+        
+        # Add foreign key constraint
+        cursor.execute("""
+            SELECT constraint_name 
+            FROM information_schema.table_constraints 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND constraint_name='sales_product_category_id_fk'
+        """)
+        if not cursor.fetchone():
+            cursor.execute("""
+                ALTER TABLE sales_product 
+                ADD CONSTRAINT sales_product_category_id_fk 
+                FOREIGN KEY (category_id) 
+                REFERENCES manager_tenantcategory(id) 
+                ON DELETE SET NULL
+            """)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -13,14 +120,30 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterField(
-            model_name='product',
-            name='category',
-            field=models.ForeignKey(blank=True, help_text='Product category', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='manager.tenantcategory'),
+        # Step 1: Migrate the data (create categories and map values)
+        migrations.RunPython(
+            migrate_category_data,
+            reverse_migrate_category_data,
         ),
-        migrations.AlterField(
-            model_name='product',
-            name='unit_type',
-            field=models.ForeignKey(blank=True, help_text='Measurement unit for this product', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='tenants.measureunit'),
+        # Step 2: Change the database structure
+        migrations.RunPython(
+            migrate_category_field_structure,
+            migrations.RunPython.noop,
+        ),
+        # Step 3: Update Django's state (without touching database)
+        migrations.SeparateDatabaseAndState(
+            database_operations=[],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='product',
+                    name='category',
+                    field=models.ForeignKey(blank=True, help_text='Product category', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='manager.tenantcategory'),
+                ),
+                migrations.AlterField(
+                    model_name='product',
+                    name='unit_type',
+                    field=models.ForeignKey(blank=True, help_text='Measurement unit for this product', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='products', to='tenants.measureunit'),
+                ),
+            ],
         ),
     ]

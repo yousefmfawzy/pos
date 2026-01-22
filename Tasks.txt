@@ -1,4 +1,4 @@
-post /manager/categories/    don't allow same name
+post /manager/categories/    don't allow same name (Done)
 
 7. Tenant Data Backup
 نسخ احتياطي لبيانات المستأجر
