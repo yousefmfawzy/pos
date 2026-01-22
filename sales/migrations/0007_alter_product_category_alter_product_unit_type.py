@@ -9,8 +9,21 @@ def migrate_category_data(apps, schema_editor):
     Product = apps.get_model('sales', 'Product')
     TenantCategory = apps.get_model('manager', 'TenantCategory')
     
-    # Get all unique category values from products
     with schema_editor.connection.cursor() as cursor:
+        # First check if the old category column exists
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category'
+        """)
+        if not cursor.fetchone():
+            # Category column doesn't exist - migration already done or not needed
+            print("Category column doesn't exist, skipping data migration")
+            return
+        
+        # Get all unique category values from products
         cursor.execute("""
             SELECT DISTINCT category 
             FROM sales_product 
@@ -46,6 +59,21 @@ def reverse_migrate_category_data(apps, schema_editor):
     TenantCategory = apps.get_model('manager', 'TenantCategory')
     
     with schema_editor.connection.cursor() as cursor:
+        # Check if category column exists (needed for reverse)
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category'
+        """)
+        if not cursor.fetchone():
+            # Need to create category column first
+            cursor.execute("""
+                ALTER TABLE sales_product 
+                ADD COLUMN category VARCHAR(255) NULL
+            """)
+        
         # Get all products with category_id and update category field
         cursor.execute("""
             SELECT sp.id, tc.name 
