@@ -61,7 +61,7 @@ def reverse_migrate_category_data(apps, schema_editor):
 
 
 def migrate_category_field_structure(apps, schema_editor):
-    """Handle the database structure change"""
+    """Handle the database structure change - CREATE column first"""
     with schema_editor.connection.cursor() as cursor:
         # Check if category_id column already exists
         cursor.execute("""
@@ -75,19 +75,7 @@ def migrate_category_field_structure(apps, schema_editor):
             # Already exists, nothing to do
             return
         
-        # Check if old category column exists
-        cursor.execute("""
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_schema = current_schema()
-            AND table_name='sales_product' 
-            AND column_name='category'
-        """)
-        if cursor.fetchone():
-            # Drop the old column
-            cursor.execute("ALTER TABLE sales_product DROP COLUMN category")
-        
-        # Create the new ForeignKey column
+        # Create the new ForeignKey column FIRST (before migrating data)
         cursor.execute("""
             ALTER TABLE sales_product 
             ADD COLUMN category_id INTEGER NULL
@@ -111,6 +99,22 @@ def migrate_category_field_structure(apps, schema_editor):
             """)
 
 
+def drop_old_category_column(apps, schema_editor):
+    """Drop the old category column after data migration"""
+    with schema_editor.connection.cursor() as cursor:
+        # Check if old category column exists
+        cursor.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = current_schema()
+            AND table_name='sales_product' 
+            AND column_name='category'
+        """)
+        if cursor.fetchone():
+            # Drop the old column
+            cursor.execute("ALTER TABLE sales_product DROP COLUMN category")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -120,17 +124,22 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        # Step 1: Migrate the data (create categories and map values)
-        migrations.RunPython(
-            migrate_category_data,
-            reverse_migrate_category_data,
-        ),
-        # Step 2: Change the database structure
+        # Step 1: Create the category_id column structure FIRST
         migrations.RunPython(
             migrate_category_field_structure,
             migrations.RunPython.noop,
         ),
-        # Step 3: Update Django's state (without touching database)
+        # Step 2: Migrate the data (populate category_id from category strings)
+        migrations.RunPython(
+            migrate_category_data,
+            reverse_migrate_category_data,
+        ),
+        # Step 3: Drop the old category column
+        migrations.RunPython(
+            drop_old_category_column,
+            migrations.RunPython.noop,
+        ),
+        # Step 4: Update Django's state (without touching database)
         migrations.SeparateDatabaseAndState(
             database_operations=[],
             state_operations=[
