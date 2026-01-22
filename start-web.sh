@@ -10,40 +10,50 @@ echo "🚀 Starting pos Backend..."
 export ENVIRONMENT=${ENVIRONMENT:-production}
 echo "🔧 Environment: $ENVIRONMENT"
 
-# Fix migration history by directly inserting into django_migrations table
+# Fix migration history by removing and re-adding manager migrations in correct order
 echo "🔧 Fixing migration history..."
 python << 'EOF'
 import os
 import django
+from datetime import datetime, timedelta
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
 django.setup()
 
 from django.db import connection
 
 with connection.cursor() as cursor:
-    # Check if manager.0003 is already recorded
+    # Remove all manager migrations except 0001_initial (keep the base)
     cursor.execute("""
-        SELECT COUNT(*) FROM django_migrations 
-        WHERE app = 'manager' AND name = '0003_remove_tenantcategory_business_category_id_and_more'
+        DELETE FROM django_migrations 
+        WHERE app = 'manager' 
+        AND name != '0001_initial'
     """)
-    if cursor.fetchone()[0] == 0:
-        cursor.execute("""
-            INSERT INTO django_migrations (app, name, applied) 
-            VALUES ('manager', '0003_remove_tenantcategory_business_category_id_and_more', NOW())
-        """)
-        print("✓ Marked manager.0003 as applied")
+    print("✓ Cleaned up manager migrations (kept 0001_initial)")
     
-    # Check if manager.0004 is already recorded
+    # Get the applied time of 0001_initial to use as base
     cursor.execute("""
-        SELECT COUNT(*) FROM django_migrations 
-        WHERE app = 'manager' AND name = '0004_remove_tenantcategory_business_category_id_and_more'
+        SELECT applied FROM django_migrations 
+        WHERE app = 'manager' AND name = '0001_initial'
     """)
-    if cursor.fetchone()[0] == 0:
+    result = cursor.fetchone()
+    base_time = result[0] if result else datetime.now()
+    
+    # Add migrations in correct order with sequential timestamps
+    migrations = [
+        '0002_remove_tenantcategory_business_category_id_and_more',
+        '0003_remove_tenantcategory_business_category_id_and_more',
+        '0004_remove_tenantcategory_business_category_id_and_more',
+    ]
+    
+    for i, migration_name in enumerate(migrations):
+        applied_time = base_time + timedelta(seconds=i + 1)
         cursor.execute("""
             INSERT INTO django_migrations (app, name, applied) 
-            VALUES ('manager', '0004_remove_tenantcategory_business_category_id_and_more', NOW())
-        """)
-        print("✓ Marked manager.0004 as applied")
+            VALUES ('manager', %s, %s)
+        """, [migration_name, applied_time])
+        print(f"✓ Added manager.{migration_name}")
+    
+    print("✓ Migration history fixed in correct order")
 
 connection.close()
 EOF
