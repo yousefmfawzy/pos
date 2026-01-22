@@ -10,6 +10,12 @@ echo "🚀 Starting pos Backend..."
 export ENVIRONMENT=${ENVIRONMENT:-production}
 echo "🔧 Environment: $ENVIRONMENT"
 
+# Fix migration history BEFORE setup_project
+echo "🔧 Fixing migration history..."
+# Use migrate_schemas with fake flag for public schema
+python manage.py migrate_schemas --shared --fake manager 0003 2>/dev/null || true
+python manage.py migrate_schemas --shared --fake manager 0004 2>/dev/null || true
+
 # Run complete project setup
 echo "📦 Running project setup..."
 python manage.py setup_project --skip-static || {
@@ -17,12 +23,7 @@ python manage.py setup_project --skip-static || {
     exit 1
 }
 
-# Fix migration history before running migrations
-echo "🔧 Fixing migration history..."
-python manage.py migrate manager 0003 --fake --run-syncdb 2>/dev/null || true
-python manage.py migrate manager 0004 --fake --run-syncdb 2>/dev/null || true
-
-# Run shared migrations first (creates Currency table in public schema)
+# Run shared migrations first
 echo "📊 Running shared migrations..."
 python manage.py migrate_schemas --shared || {
     echo "❌ Shared migrations failed!"
