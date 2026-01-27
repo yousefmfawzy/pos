@@ -7,8 +7,8 @@ from rest_framework.permissions import IsAuthenticated
 from tenantusers.authentication import TenantJWTAuthentication
 from tenantusers.permissions import IsManager
 from django_tenants.utils import schema_context, get_public_schema_name
-from .models import TenantCategory
-from .serializers import TenantCategorySerializer, BusinessCategoryReadSerializer
+from .models import TenantCategory, TenantSubcategory
+from .serializers import TenantCategorySerializer, BusinessCategoryReadSerializer, TenantSubcategorySerializer
 
 
 class TenantCategoryListCreateView(generics.ListCreateAPIView):
@@ -64,6 +64,69 @@ class TenantCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
         instance.is_active = False
         instance.save()
     
+
+
+class TenantSubcategoryListCreateView(generics.ListCreateAPIView):
+    """
+    GET /manager/subcategories/ - List subcategories for current tenant
+    POST /manager/subcategories/ - Create new subcategory (Manager)
+    Query params: ?category=<category_id> to filter by category
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = TenantSubcategorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = TenantSubcategory.objects.select_related('category').all()
+        category_id = self.request.query_params.get('category', None)
+        if category_id:
+            queryset = queryset.filter(category_id=category_id)
+        return queryset.filter(is_active=True).order_by('category__name', 'name')
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_create(self, serializer):
+        name = serializer.validated_data.get('name')
+        category = serializer.validated_data.get('category')
+        
+        # Check if a subcategory with this name already exists in this category
+        if TenantSubcategory.objects.filter(
+            name__iexact=name.strip(),
+            category=category
+        ).exists():
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError(
+                {'name': [f"A subcategory with the name '{name}' already exists in this category."]}
+            )
+        
+        serializer.save()
+
+
+class TenantSubcategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET /manager/subcategories/<id>/ - Get subcategory details
+    PUT/PATCH /manager/subcategories/<id>/ - Update subcategory (Manager)
+    DELETE /manager/subcategories/<id>/ - Delete subcategory (Manager)
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    serializer_class = TenantSubcategorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return TenantSubcategory.objects.select_related('category').all()
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsManager()]
+
+    def perform_destroy(self, instance):
+        """Soft delete by setting is_active=False"""
+        instance.is_active = False
+        instance.save()
 
 
 class BusinessCategoryListView(generics.ListAPIView):

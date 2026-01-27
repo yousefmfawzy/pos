@@ -16,7 +16,7 @@ from .models import (
     PaymentMethod
 )
 from tenants.models import MeasureUnit
-from manager.models import TenantCategory
+from manager.models import TenantCategory, TenantSubcategory
 from tenants.models import MeasureUnit
 
 
@@ -52,6 +52,13 @@ class ProductSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True
     )
+    subcategory_id = serializers.PrimaryKeyRelatedField(
+        queryset=TenantSubcategory.objects.all(),  # Will be set in __init__
+        source='subcategory',
+        write_only=True,
+        required=False,
+        allow_null=True
+    )
     unit_type_id = serializers.PrimaryKeyRelatedField(
         queryset=MeasureUnit.objects.all(),  
         source='unit_type',
@@ -73,7 +80,6 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Set querysets for write fields
         
 
     def validate_category_id(self, value):
@@ -85,24 +91,73 @@ class ProductSerializer(serializers.ModelSerializer):
                 )
         return value
 
+
+
+    def validate_subcategory_id(self, value):
+        """Validate that subcategory is active and belongs to the product's category"""
+        if value is not None:
+            if not value.is_active:
+                raise serializers.ValidationError(
+                    "Cannot assign product to an inactive subcategory. Please select an active subcategory."
+                )
+            # Get the category from the instance or from the data being validated
+            category = getattr(self.instance, 'category', None) if self.instance else None
+            # If category is being set in the same request, get it from initial_data
+            if not category and hasattr(self, 'initial_data'):
+                category_id = self.initial_data.get('category_id') or self.initial_data.get('category')
+                if category_id:
+                    if isinstance(category_id, dict):
+                        category_id = category_id.get('id')
+                    try:
+                        category = TenantCategory.objects.get(id=category_id)
+                    except (TenantCategory.DoesNotExist, TypeError, ValueError):
+                        pass
+            
+            # Validate that subcategory belongs to the product's category
+            if category and value.category != category:
+                raise serializers.ValidationError(
+                    f"Subcategory '{value.name}' belongs to category '{value.category.name}', "
+                    f"but the product is assigned to category '{category.name}'. "
+                    "Subcategory must belong to the same category as the product."
+                )
+            return value
+
     def get_category(self, obj):
-        """Return category as object with name if it's a CharField"""
+        """Return category as object with name"""
         if obj.category:
-            # If category is a string (CharField)
-            if isinstance(obj.category, str):
-                return {
-                    "id": None,
-                    "name": obj.category
-                }
-            # If category is a TenantCategory object (ForeignKey)
-            else:
-                return {
-                    "id": obj.category.id,
-                    "name": obj.category.name
-                }
+            return {
+                "id": obj.category.id,
+                "name": obj.category.name
+            }
+        return None
+    
+    def get_subcategory(self, obj):
+        """Return subcategory as object with name"""
+        if obj.subcategory:
+             return {
+                "id": obj.subcategory.id,
+                "name": obj.subcategory.name,
+                "category_id": obj.subcategory.category.id,
+                "category_name": obj.subcategory.category.name
+            }
         return None
      
     def validate(self, attrs):
+        # Validate category and subcategory relationship
+        category = attrs.get('category') or (self.instance.category if self.instance else None)
+        subcategory = attrs.get('subcategory') or (self.instance.subcategory if self.instance else None)
+        
+        if subcategory and category:
+            if subcategory.category != category:
+                raise serializers.ValidationError({
+                    'subcategory_id': (
+                        f"Subcategory '{subcategory.name}' belongs to category '{subcategory.category.name}', "
+                        f"but the product is assigned to category '{category.name}'. "
+                        "Subcategory must belong to the same category as the product."
+                    )
+                })
+        
+        # Stock validation
         current_stock = attrs.get('current_stock', getattr(self.instance, 'current_stock', None))
         min_stock = attrs.get('min_stock', getattr(self.instance, 'min_stock', None))
 
@@ -116,48 +171,49 @@ class ProductSerializer(serializers.ModelSerializer):
 
         return attrs
 
-   
-
     def to_internal_value(self, data):
         """Handle incoming data - allow ID input for foreign keys"""
-        # Store original data for category, unit_type, and Supplier
-        category_id = data.get('category')
-        unit_type_id = data.get('unit_type')
-        supplier_id = data.get('Supplier')
-        
+        # Handle category
         if 'category' in data:
             category_value = data.get('category')
             if isinstance(category_value, dict):
                 data['category_id'] = category_value.get('id')
             elif category_value is not None:
                 data['category_id'] = category_value
-            # Remove 'category' to avoid conflict
             if 'category_id' not in data:
                 data.pop('category', None)
         
+        # Handle subcategory
+        if 'subcategory' in data:
+            subcategory_value = data.get('subcategory')
+            if isinstance(subcategory_value, dict):
+                data['subcategory_id'] = subcategory_value.get('id')
+            elif subcategory_value is not None:
+                data['subcategory_id'] = subcategory_value
+            if 'subcategory_id' not in data:
+                data.pop('subcategory', None)
+        
+        # Handle unit_type
         if 'unit_type' in data:
             unit_type_value = data.get('unit_type')
             if isinstance(unit_type_value, dict):
                 data['unit_type_id'] = unit_type_value.get('id')
             elif unit_type_value is not None:
                 data['unit_type_id'] = unit_type_value
-            # Remove 'unit_type' to avoid conflict
             if 'unit_type_id' not in data:
                 data.pop('unit_type', None)
         
+        # Handle Supplier
         if 'Supplier' in data:
             supplier_value = data.get('Supplier')
             if isinstance(supplier_value, dict):
                 data['supplier_id'] = supplier_value.get('id')
             elif supplier_value is not None:
                 data['supplier_id'] = supplier_value
-            # Remove 'Supplier' to avoid conflict
             if 'supplier_id' not in data:
                 data.pop('Supplier', None)
             
         return super().to_internal_value(data)
-
-# ... existing code ...
 
 
 
