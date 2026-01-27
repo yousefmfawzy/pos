@@ -165,16 +165,39 @@ class ProductSerializer(serializers.ModelSerializer):
         return None
      
     def validate(self, attrs):
-        # Validate category and subcategory relationship
-        category = attrs.get('category') or (self.instance.category if self.instance else None)
-        subcategory = attrs.get('subcategory') or (self.instance.subcategory if self.instance else None)
+        # Get the category being set (from attrs or existing instance)
+        new_category = attrs.get('category')
+        existing_category = self.instance.category if self.instance else None
+        category_changed = new_category and new_category != existing_category
         
-        if subcategory and category:
-            if subcategory.category != category:
+        # Get the subcategory being set (from attrs or existing instance)
+        new_subcategory = attrs.get('subcategory')
+        existing_subcategory = self.instance.subcategory if self.instance else None
+        
+        # If category is being changed and subcategory is not explicitly provided
+        if category_changed and 'subcategory' not in attrs:
+            # If there's an existing subcategory that doesn't belong to the new category, remove it
+            if existing_subcategory and existing_subcategory.category != new_category:
+                attrs['subcategory'] = None  # Automatically remove subcategory
+        
+        # If both category and subcategory are provided, validate they match
+        if new_subcategory and new_category:
+            if new_subcategory.category != new_category:
                 raise serializers.ValidationError({
                     'subcategory_id': (
-                        f"Subcategory '{subcategory.name}' belongs to category '{subcategory.category.name}', "
-                        f"but the product is assigned to category '{category.name}'. "
+                        f"Subcategory '{new_subcategory.name}' belongs to category '{new_subcategory.category.name}', "
+                        f"but the product is assigned to category '{new_category.name}'. "
+                        "Subcategory must belong to the same category as the product."
+                    )
+                })
+        
+        # If subcategory is provided but category is not (using existing category)
+        if new_subcategory and not new_category and existing_category:
+            if new_subcategory.category != existing_category:
+                raise serializers.ValidationError({
+                    'subcategory_id': (
+                        f"Subcategory '{new_subcategory.name}' belongs to category '{new_subcategory.category.name}', "
+                        f"but the product is assigned to category '{existing_category.name}'. "
                         "Subcategory must belong to the same category as the product."
                     )
                 })
@@ -192,6 +215,7 @@ class ProductSerializer(serializers.ModelSerializer):
                 attrs['suspended'] = True
 
         return attrs
+     
 
     def to_internal_value(self, data):
         """Handle incoming data - allow ID input for foreign keys"""
