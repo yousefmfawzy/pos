@@ -15,15 +15,10 @@ from .models import (
     CustomerReturn,
     PaymentMethod
 )
-# from manager.models import TenantCategory
+from tenants.models import MeasureUnit
+from manager.models import TenantCategory
 from tenants.models import MeasureUnit
 
-
-# class CategorySerializer(serializers.ModelSerializer):
-#     """Serializer for category details"""
-#     class Meta:
-#         model = TenantCategory
-#         fields = ['id', 'name']
 
 
 class MeasureUnitSerializer(serializers.ModelSerializer):
@@ -47,10 +42,45 @@ class ProductSerializer(serializers.ModelSerializer):
     unit_type = MeasureUnitSerializer(read_only=True)
     Supplier = SupplierDetailSerializer(read_only=True)
     
+
+    
+    # Write fields for POST/PATCH (accept IDs)
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=None,  # Will be set in __init__
+        source='category',
+        write_only=True,
+        required=False,
+        allow_null=True
+    )
+    unit_type_id = serializers.PrimaryKeyRelatedField(
+        queryset=None,  # Will be set in __init__
+        source='unit_type',
+        write_only=True,
+        required=False,
+        allow_null=True
+    )
+    supplier_id = serializers.PrimaryKeyRelatedField(
+        queryset=None,  # Will be set in __init__
+        source='Supplier',
+        write_only=True,
+        required=False,
+        allow_null=True
+    )
     class Meta: 
         model = Product
         fields = "__all__"
     
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Set querysets for write fields
+        
+        self.fields['category_id'].queryset = TenantCategory.objects.all()
+        self.fields['unit_type_id'].queryset = MeasureUnit.objects.all()
+        self.fields['supplier_id'].queryset = Supplier.objects.all()
+    
+
+
     def get_category(self, obj):
         """Return category as object with name if it's a CharField"""
         if obj.category:
@@ -91,13 +121,35 @@ class ProductSerializer(serializers.ModelSerializer):
         unit_type_id = data.get('unit_type')
         supplier_id = data.get('Supplier')
         
-        # Convert to internal format (ID only for write operations)
-        if category_id and isinstance(category_id, dict):
-            data['category'] = category_id.get('id')
-        if unit_type_id and isinstance(unit_type_id, dict):
-            data['unit_type'] = unit_type_id.get('id')
-        if supplier_id and isinstance(supplier_id, dict):
-            data['Supplier'] = supplier_id.get('id')
+        if 'category' in data:
+            category_value = data.get('category')
+            if isinstance(category_value, dict):
+                data['category_id'] = category_value.get('id')
+            elif category_value is not None:
+                data['category_id'] = category_value
+            # Remove 'category' to avoid conflict
+            if 'category_id' not in data:
+                data.pop('category', None)
+        
+        if 'unit_type' in data:
+            unit_type_value = data.get('unit_type')
+            if isinstance(unit_type_value, dict):
+                data['unit_type_id'] = unit_type_value.get('id')
+            elif unit_type_value is not None:
+                data['unit_type_id'] = unit_type_value
+            # Remove 'unit_type' to avoid conflict
+            if 'unit_type_id' not in data:
+                data.pop('unit_type', None)
+        
+        if 'Supplier' in data:
+            supplier_value = data.get('Supplier')
+            if isinstance(supplier_value, dict):
+                data['supplier_id'] = supplier_value.get('id')
+            elif supplier_value is not None:
+                data['supplier_id'] = supplier_value
+            # Remove 'Supplier' to avoid conflict
+            if 'supplier_id' not in data:
+                data.pop('Supplier', None)
             
         return super().to_internal_value(data)
 
