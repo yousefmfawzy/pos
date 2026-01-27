@@ -404,3 +404,30 @@ class MeasureUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
                 },
                 status=status.HTTP_200_OK
             )
+
+
+
+
+
+
+class TenantBySubdomainView(generics.RetrieveAPIView):
+    """Retrieve tenant by subdomain"""
+    serializer_class = serializers.TenantBySubdomainSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = 'subdomain'
+    lookup_url_kwarg = 'subdomain'
+    
+    def get_queryset(self):
+        """Ensure Tenant is queried from public schema."""
+        with schema_context(get_public_schema_name()):
+            return Tenant.objects.all()
+    
+    def get_object(self):
+        """Get tenant object from public schema by subdomain."""
+        subdomain = self.kwargs.get('subdomain')
+        with schema_context(get_public_schema_name()):
+            try:
+                return Tenant.objects.get(subdomain=subdomain)
+            except Tenant.DoesNotExist:
+                from rest_framework.exceptions import NotFound
+                raise NotFound("Tenant with this subdomain does not exist.")

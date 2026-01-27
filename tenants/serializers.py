@@ -354,3 +354,42 @@ class MeasureUnitSerializer(serializers.ModelSerializer):
             if MeasureUnit.objects.filter(abbreviation=abbreviation).exists():
                 raise serializers.ValidationError({"abbreviation": "A measure unit with this abbreviation already exists."})
         return attrs
+
+
+
+
+
+class TenantBySubdomainSerializer(serializers.ModelSerializer):
+    """Serializer for retrieving tenant by subdomain with Currency as object"""
+    Currency = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Tenant
+        fields = [
+            "id",
+            "arabic_name",
+            "english_name",
+            "Subscription_Price",
+            "Commercial_Record",
+            "subdomain",
+            "Currency",
+            "Start_Date",
+            "End_Date",
+            "on_trial",
+            "image",
+            "is_active",
+            "no_users",
+            "modules_enabled",
+            "Activity_Type",
+            "no_branches",
+        ]
+    
+    def get_Currency(self, obj):
+        """Return Currency as object with id, name, and code"""
+        if obj.Currency:
+            return {
+                "Currency_id": obj.Currency.id,
+                "Currency_name": obj.Currency.name,
+                "Currency_code": obj.Currency.code
+            }
+        return None
