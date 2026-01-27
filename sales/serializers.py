@@ -68,7 +68,7 @@ class ProductSerializer(serializers.ModelSerializer):
         allow_null=True
     )
     supplier_id = serializers.PrimaryKeyRelatedField(
-        queryset=TenantCategory.objects.all(),  
+        queryset=Supplier.objects.all(),  
         source='Supplier',
         write_only=True,
         required=False,
