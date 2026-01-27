@@ -69,14 +69,15 @@ class TenantSubcategorySerializer(serializers.ModelSerializer):
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=TenantCategory.objects.filter(is_active=True),
         source='category',
-        write_only=True
+        write_only=True,
+        required=True,
     )
     products_count = serializers.SerializerMethodField()
 
     class Meta:
         model = TenantSubcategory
         fields = [
-            'id', 'name', 'category', 'category_id', 'category_name',
+            'id', 'name',  'category_id', 'category_name',
             'description', 'is_active', 'products_count',
             'created_at', 'updated_at'
         ]
