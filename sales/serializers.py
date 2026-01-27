@@ -41,7 +41,7 @@ class ProductSerializer(serializers.ModelSerializer):
     category = serializers.SerializerMethodField()
     subcategory = serializers.SerializerMethodField()  
     unit_type = MeasureUnitSerializer(read_only=True)
-    Supplier = SupplierDetailSerializer(read_only=True)
+    supplier_detail = SupplierDetailSerializer(source='Supplier',read_only=True)
     
 
     
@@ -92,7 +92,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'unit_size',
             'unit_type',
             'status',
-            'Supplier',
+            'supplier_detail',
             'suspended',
             # Write-only fields (won't appear in response)
             'category_id',
@@ -218,6 +218,7 @@ class ProductSerializer(serializers.ModelSerializer):
         return attrs
      
 
+
     def to_internal_value(self, data):
         """Handle incoming data - allow ID input for foreign keys"""
         # Handle category
@@ -250,7 +251,7 @@ class ProductSerializer(serializers.ModelSerializer):
             if 'unit_type_id' not in data:
                 data.pop('unit_type', None)
         
-        # Handle Supplier
+        # Handle Supplier (accept both 'Supplier' and 'supplier_detail' for backward compatibility)
         if 'Supplier' in data:
             supplier_value = data.get('Supplier')
             if isinstance(supplier_value, dict):
@@ -259,9 +260,17 @@ class ProductSerializer(serializers.ModelSerializer):
                 data['supplier_id'] = supplier_value
             if 'supplier_id' not in data:
                 data.pop('Supplier', None)
+        
+        if 'supplier_detail' in data:
+            supplier_value = data.get('supplier_detail')
+            if isinstance(supplier_value, dict):
+                data['supplier_id'] = supplier_value.get('id')
+            elif supplier_value is not None:
+                data['supplier_id'] = supplier_value
+            if 'supplier_id' not in data:
+                data.pop('supplier_detail', None)
             
         return super().to_internal_value(data)
-
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
