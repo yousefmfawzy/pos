@@ -46,21 +46,21 @@ class ProductSerializer(serializers.ModelSerializer):
     
     # Write fields for POST/PATCH (accept IDs)
     category_id = serializers.PrimaryKeyRelatedField(
-        queryset=None,  # Will be set in __init__
+        queryset=TenantCategory.objects.all(),  
         source='category',
         write_only=True,
         required=False,
         allow_null=True
     )
     unit_type_id = serializers.PrimaryKeyRelatedField(
-        queryset=None,  # Will be set in __init__
+        queryset=MeasureUnit.objects.all(),  
         source='unit_type',
         write_only=True,
         required=False,
         allow_null=True
     )
     supplier_id = serializers.PrimaryKeyRelatedField(
-        queryset=None,  # Will be set in __init__
+        queryset=TenantCategory.objects.all(),  
         source='Supplier',
         write_only=True,
         required=False,
@@ -75,10 +75,6 @@ class ProductSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         # Set querysets for write fields
         
-        self.fields['category_id'].queryset = TenantCategory.objects.all()
-        self.fields['unit_type_id'].queryset = MeasureUnit.objects.all()
-        self.fields['supplier_id'].queryset = Supplier.objects.all()
-    
 
     def validate_category_id(self, value):
         """Validate that category is active before allowing product assignment"""
@@ -88,7 +84,7 @@ class ProductSerializer(serializers.ModelSerializer):
                     "Cannot assign product to an inactive category. Please select an active category."
                 )
         return value
-        
+
     def get_category(self, obj):
         """Return category as object with name if it's a CharField"""
         if obj.category:
