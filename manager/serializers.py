@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import TenantCategory
+from .models import TenantCategory, TenantSubcategory
 from django_tenants.utils import schema_context, get_public_schema_name
 
 
@@ -61,3 +61,45 @@ class TenantCategorySerializer(serializers.ModelSerializer):
                 f"A category with the name '{value}' already exists in this tenant."
             )
         return value.strip()
+
+
+    
+class TenantSubcategorySerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source='category.name', read_only=True)
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=TenantCategory.objects.filter(is_active=True),
+        source='category',
+        write_only=True
+    )
+    products_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TenantSubcategory
+        fields = [
+            'id', 'name', 'category', 'category_id', 'category_name',
+            'description', 'is_active', 'products_count',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['created_at', 'updated_at']
+
+    def get_products_count(self, obj):
+        return obj.products.count()
+
+    def validate_name(self, value):
+        """Ensure subcategory name is unique within the tenant"""
+        queryset = TenantSubcategory.objects.filter(name__iexact=value.strip())
+        if self.instance:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
+            raise serializers.ValidationError(
+                f"A subcategory with the name '{value}' already exists."
+            )
+        return value.strip()
+
+    def validate_category_id(self, value):
+        """Validate that category is active"""
+        if value and not value.is_active:
+            raise serializers.ValidationError(
+                "Cannot assign subcategory to an inactive category."
+            )
+        return value

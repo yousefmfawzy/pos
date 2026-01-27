@@ -34,3 +34,31 @@ class TenantCategory(models.Model):
                 return BusinessCategory.objects.get(id=self.business_category_id)
         except Exception:
             return None
+
+
+
+class TenantSubcategory(models.Model):
+    """
+    Tenant-specific subcategory model.
+    Each tenant can create subcategories that belong to a category.
+    """
+    name = models.CharField(max_length=255, help_text="Subcategory name", unique=True)
+    category = models.ForeignKey(
+        TenantCategory,
+        on_delete=models.CASCADE,
+        related_name='subcategories',
+        help_text="Parent category"
+    )
+    description = models.TextField(blank=True, null=True, help_text="Optional description")
+    is_active = models.BooleanField(default=True, help_text="Whether this subcategory is active")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Subcategory"
+        verbose_name_plural = "Subcategories"
+        ordering = ['category__name', 'name']
+        # Ensure unique subcategory names per tenant (tenant isolation handled by schema)
+
+    def __str__(self):
+        return f"{self.category.name} > {self.name}"

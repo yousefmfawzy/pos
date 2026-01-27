@@ -76,6 +76,14 @@ class Product(models.Model):
         related_name='products',
         help_text="Product category"
     )
+    subcategory = models.ForeignKey(
+        'manager.TenantSubcategory',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='products',
+        help_text="Product subcategory"
+    )
 
     price = models.DecimalField(max_digits=10, decimal_places=2)
     image = models.ImageField(upload_to='items/', blank=True)
