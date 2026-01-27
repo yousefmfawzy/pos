@@ -39,6 +39,7 @@ class SupplierDetailSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     category = serializers.SerializerMethodField()
+    subcategory = serializers.SerializerMethodField()  
     unit_type = MeasureUnitSerializer(read_only=True)
     Supplier = SupplierDetailSerializer(read_only=True)
     
