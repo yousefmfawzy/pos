@@ -64,7 +64,7 @@ class TenantCurrencyListView(generics.ListAPIView):
 class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Retrieve, update or delete a currency."""
     serializer_class = serializers.CurrencySerializer
-    permission_classes = [permissions.IsAuthenticated, permissions.IsSaaSAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsSaaSAdmin]
     
     def get_queryset(self):
         """Ensure Currency is queried from public schema."""
