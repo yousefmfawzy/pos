@@ -1,42 +1,107 @@
 from rest_framework import serializers
-from .models import (Product,
-                    Voucher, 
-                    Supplier,
-                    OrderItem,
-                    Order,
-                    Returns_of_supplier,
-                    Receipt,
-                    PurchaseOrderItem,
-                    PurchaseOrder,
-                    Invoice,
-                    InvoiceItem,
-                    SupplierReturn,
-                    CustomerReturn,
-                    PaymentMethod)
+from .models import (
+    Product,
+    Voucher, 
+    Supplier,
+    OrderItem,
+    Order,
+    Returns_of_supplier,
+    Receipt,
+    PurchaseOrderItem,
+    PurchaseOrder,
+    Invoice,
+    InvoiceItem,
+    SupplierReturn,
+    CustomerReturn,
+    PaymentMethod
+)
+from manager.models import TenantCategory
+from tenants.models import MeasureUnit
 
 
+class CategorySerializer(serializers.ModelSerializer):
+    """Serializer for category details"""
+    class Meta:
+        model = TenantCategory
+        fields = ['id', 'name']
+
+
+class MeasureUnitSerializer(serializers.ModelSerializer):
+    """Serializer for unit type details"""
+    code = serializers.CharField(source='abbreviation', read_only=True)
+    
+    class Meta:
+        model = MeasureUnit
+        fields = ['id', 'name', 'code']
+
+
+class SupplierDetailSerializer(serializers.ModelSerializer):
+    """Serializer for supplier details"""
+    class Meta:
+        model = Supplier
+        fields = ['id', 'supplier_name']
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    category = CategorySerializer(read_only=True)
+    unit_type = MeasureUnitSerializer(read_only=True)
+    Supplier = SupplierDetailSerializer(read_only=True)
+    
     class Meta: 
         model = Product
         fields = "__all__"
      
     def validate(self, attrs):
-    
         current_stock = attrs.get('current_stock', getattr(self.instance, 'current_stock', None))
         min_stock = attrs.get('min_stock', getattr(self.instance, 'min_stock', None))
 
         if current_stock is not None and min_stock is not None:
             if current_stock < min_stock:
                 attrs['status'] = 'Low Stock'
-
             else:
                 attrs['status'] = 'In Stock'
             if current_stock <= 0:
                 attrs['suspended'] = True
 
         return attrs
+
+    def to_representation(self, instance):
+        """Override to handle null values gracefully"""
+        representation = super().to_representation(instance)
+        
+        # If category is None, return None instead of empty dict
+        if representation.get('category') is None:
+            representation['category'] = None
+        
+        # If unit_type is None, return None instead of empty dict
+        if representation.get('unit_type') is None:
+            representation['unit_type'] = None
+            
+        # If Supplier is None, return None instead of empty dict
+        if representation.get('Supplier') is None:
+            representation['Supplier'] = None
+            
+        return representation
+
+    def to_internal_value(self, data):
+        """Handle incoming data - allow ID input for foreign keys"""
+        # Store original data for category, unit_type, and Supplier
+        category_id = data.get('category')
+        unit_type_id = data.get('unit_type')
+        supplier_id = data.get('Supplier')
+        
+        # Convert to internal format (ID only for write operations)
+        if category_id and isinstance(category_id, dict):
+            data['category'] = category_id.get('id')
+        if unit_type_id and isinstance(unit_type_id, dict):
+            data['unit_type'] = unit_type_id.get('id')
+        if supplier_id and isinstance(supplier_id, dict):
+            data['Supplier'] = supplier_id.get('id')
+            
+        return super().to_internal_value(data)
+
+# ... existing code ...
+
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
