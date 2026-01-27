@@ -15,15 +15,15 @@ from .models import (
     CustomerReturn,
     PaymentMethod
 )
-from manager.models import TenantCategory
+# from manager.models import TenantCategory
 from tenants.models import MeasureUnit
 
 
-class CategorySerializer(serializers.ModelSerializer):
-    """Serializer for category details"""
-    class Meta:
-        model = TenantCategory
-        fields = ['id', 'name']
+# class CategorySerializer(serializers.ModelSerializer):
+#     """Serializer for category details"""
+#     class Meta:
+#         model = TenantCategory
+#         fields = ['id', 'name']
 
 
 class MeasureUnitSerializer(serializers.ModelSerializer):
@@ -43,13 +43,30 @@ class SupplierDetailSerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
-    category = CategorySerializer(read_only=True)
+    category = serializers.SerializerMethodField()
     unit_type = MeasureUnitSerializer(read_only=True)
     Supplier = SupplierDetailSerializer(read_only=True)
     
     class Meta: 
         model = Product
         fields = "__all__"
+    
+    def get_category(self, obj):
+        """Return category as object with name if it's a CharField"""
+        if obj.category:
+            # If category is a string (CharField)
+            if isinstance(obj.category, str):
+                return {
+                    "id": None,
+                    "name": obj.category
+                }
+            # If category is a TenantCategory object (ForeignKey)
+            else:
+                return {
+                    "id": obj.category.id,
+                    "name": obj.category.name
+                }
+        return None
      
     def validate(self, attrs):
         current_stock = attrs.get('current_stock', getattr(self.instance, 'current_stock', None))
@@ -65,23 +82,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
         return attrs
 
-    def to_representation(self, instance):
-        """Override to handle null values gracefully"""
-        representation = super().to_representation(instance)
-        
-        # If category is None, return None instead of empty dict
-        if representation.get('category') is None:
-            representation['category'] = None
-        
-        # If unit_type is None, return None instead of empty dict
-        if representation.get('unit_type') is None:
-            representation['unit_type'] = None
-            
-        # If Supplier is None, return None instead of empty dict
-        if representation.get('Supplier') is None:
-            representation['Supplier'] = None
-            
-        return representation
+   
 
     def to_internal_value(self, data):
         """Handle incoming data - allow ID input for foreign keys"""
