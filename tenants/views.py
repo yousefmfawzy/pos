@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 class CurrencyListCreateView(generics.ListCreateAPIView):
     """List all currencies or create a new currency."""
     serializer_class = serializers.CurrencySerializer
-    permission_classes = [permissions.IsAuthenticated, permissions.IsSaaSAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsSaaSAdmin]
     
     def get_queryset(self):
         """Ensure Currency is queried from public schema."""
