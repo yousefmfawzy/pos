@@ -75,8 +75,30 @@ class ProductSerializer(serializers.ModelSerializer):
     )
     class Meta: 
         model = Product
-        fields = "__all__"
-    
+        fields = [
+            'id',
+            'arabic_name',
+            'english_name',
+            'description',
+            'category',      # Read field
+            'subcategory',  # Read field - right after category
+            'price',
+            'image',
+            'product_no',
+            'barcode',
+            'current_stock',
+            'min_stock',
+            'unit_size',
+            'unit_type',
+            'status',
+            'Supplier',
+            'suspended',
+            # Write-only fields (won't appear in response)
+            'category_id',
+            'subcategory_id',
+            'unit_type_id',
+            'supplier_id',
+        ]    
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
