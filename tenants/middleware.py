@@ -129,3 +129,22 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             hostname = hostname.split(':')[0]
         logger.info(f"DebugTenantMiddleware: Extracted hostname: {hostname}")
         return hostname
+
+    def process_response(self, request, response):
+        """
+        Clean up database connections after request
+        """
+        try:
+            # Close connection if it's in an error state or if CONN_MAX_AGE is 0
+            if hasattr(connection, 'connection') and connection.connection:
+                # Only close if explicitly configured to do so
+                conn_max_age = getattr(settings, 'DATABASE_CONNECTION_MAX_AGE', None)
+                if conn_max_age == 0:
+                    connection.close()
+                elif connection.connection.closed:
+                    connection.close()
+        except Exception:
+            pass
+        return response
+
+    

@@ -298,3 +298,9 @@ class Command(BaseCommand):
         self.stdout.write('  1. Create a superuser: python manage.py createsuperuser')
         self.stdout.write('  2. Start the server: python manage.py runserver')
         self.stdout.write('')
+        
+        # CRITICAL: Close database connection after setup
+        try:
+            connection.close()
+        except Exception:
+            pass

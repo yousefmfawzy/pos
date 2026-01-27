@@ -224,7 +224,7 @@ if os.environ.get('DATABASE_URL'):
     # Parse DATABASE_URL (Heroku, DigitalOcean, etc.)
     db_from_env = dj_database_url.config(
         default=os.environ.get('DATABASE_URL'),
-        conn_max_age=60,
+        conn_max_age=0,
         conn_health_checks=True,
     )
     # Ensure we're using django_tenants backend
@@ -244,7 +244,7 @@ elif ENVIRONMENT == 'production':
             'OPTIONS': {
                 'sslmode': 'require',
             },
-            'CONN_MAX_AGE': 60, 
+            'CONN_MAX_AGE': 0, 
         }
     }
 else:
