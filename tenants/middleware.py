@@ -6,6 +6,8 @@ from tenants.models import Domain
 from django.db import connection
 from django.http import Http404
 import logging
+import traceback
+
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +75,11 @@ class DebugTenantMiddleware(TenantMainMiddleware):
                 
         except Exception as e:
             logger.error(f"DebugTenantMiddleware: Error in process_request: {e}")
-            import traceback
             traceback.print_exc()
+            try:
+                connection.close()
+            except Exception:
+                pass
             # Instead of raising 404, fall back to public schema for SaaS endpoints
             if getattr(settings, 'SHOW_PUPLIC_IF_NO_TENANT_FOUND', False):
                 request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
