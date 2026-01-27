@@ -80,7 +80,15 @@ class ProductSerializer(serializers.ModelSerializer):
         self.fields['supplier_id'].queryset = Supplier.objects.all()
     
 
-
+    def validate_category_id(self, value):
+        """Validate that category is active before allowing product assignment"""
+        if value is not None:
+            if not value.is_active:
+                raise serializers.ValidationError(
+                    "Cannot assign product to an inactive category. Please select an active category."
+                )
+        return value
+        
     def get_category(self, obj):
         """Return category as object with name if it's a CharField"""
         if obj.category:
