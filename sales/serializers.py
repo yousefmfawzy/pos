@@ -159,9 +159,7 @@ class ProductSerializer(serializers.ModelSerializer):
         if obj.subcategory:
              return {
                 "id": obj.subcategory.id,
-                "name": obj.subcategory.name,
-                "category_id": obj.subcategory.category.id,
-                "category_name": obj.subcategory.category.name
+                "name": obj.subcategory.name
             }
         return None
      
