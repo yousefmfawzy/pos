@@ -4,8 +4,13 @@ urlpatterns = [
     path('tenants/', views.TenantListCreateView.as_view(), name='tenant-list-create'),
     path('tenants/<int:pk>/', views.TenantDetailView.as_view(), name='tenant-detail'),
    
+    # SaaS admin endpoints (for managing currencies)
     path('currencies/', views.CurrencyListCreateView.as_view(), name='currency-list-create'),
     path('currencies/<int:pk>/', views.CurrencyDetailView.as_view(), name='currency-detail'),
+    
+    # Tenant-facing endpoint (read-only, accessible from tenant schemas)
+    path('tenant-currencies/', views.TenantCurrencyListView.as_view(), name='tenant-currency-list'),
+    
 
     path('measure-units/', views.MeasureUnitListCreateView.as_view(), name='measure-unit-list-create'),
     path('measure-units/<int:pk>/', views.MeasureUnitDetailView.as_view(), name='measure-unit-detail'),

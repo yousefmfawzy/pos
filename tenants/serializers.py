@@ -45,14 +45,14 @@ class CurrencySerializer(serializers.ModelSerializer):
     
     def validate(self, attrs):
         """Additional validation."""
-        # Ensure code uniqueness (handled by model, but check here for better error message)
         code = attrs.get('code', '').upper().strip()
-        if self.instance:  # Update case
-            if Currency.objects.filter(code=code).exclude(pk=self.instance.pk).exists():
-                raise serializers.ValidationError({"code": "A currency with this code already exists."})
-        else:  # Create case
-            if Currency.objects.filter(code=code).exists():
-                raise serializers.ValidationError({"code": "A currency with this code already exists."})
+        with schema_context(get_public_schema_name()):  # Add this
+            if self.instance:  # Update case
+                if Currency.objects.filter(code=code).exclude(pk=self.instance.pk).exists():
+                    raise serializers.ValidationError({"code": "A currency with this code already exists."})
+            else:  # Create case
+                if Currency.objects.filter(code=code).exists():
+                    raise serializers.ValidationError({"code": "A currency with this code already exists."})
         return attrs
 
 

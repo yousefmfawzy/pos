@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated,IsAdminUser
 from rest_framework import status, generics,permissions
 from django_tenants.utils import get_tenant_model, get_public_schema_name, schema_context
 import logging
+from .permissions import IsSaaSAdmin
 
 
 logger = logging.getLogger(__name__)
@@ -19,18 +20,18 @@ logger = logging.getLogger(__name__)
 class CurrencyListCreateView(generics.ListCreateAPIView):
     """List all currencies or create a new currency."""
     serializer_class = serializers.CurrencySerializer
-    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated, permissions.IsSaaSAdmin]
     
     def get_queryset(self):
         """Ensure Currency is queried from public schema."""
         with schema_context(get_public_schema_name()):
-            return Currency.objects.all()
+            return Currency.objects.filter(is_active=True)  # Only show active currencies
     
     def get_permissions(self):
         if self.request.method == "POST":
-            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+            return [permissions.IsAuthenticated(), IsSaaSAdmin()]  # Only SaaS admin can create
         if self.request.method == "GET":
-            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+            return [permissions.IsAuthenticated()]  # Any authenticated user can list
         return [permissions.IsAuthenticated()]
     
     def create(self, request, *args, **kwargs):
@@ -43,10 +44,27 @@ class CurrencyListCreateView(generics.ListCreateAPIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
+
+
+# Add this new view class
+class TenantCurrencyListView(generics.ListAPIView):
+    """
+    List all active currencies for tenant users.
+    This endpoint is accessible from tenant schemas.
+    """
+    serializer_class = serializers.CurrencySerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        """Get currencies from public schema."""
+        with schema_context(get_public_schema_name()):
+            return Currency.objects.filter(is_active=True).order_by('code')
+
+            
 class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Retrieve, update or delete a currency."""
     serializer_class = serializers.CurrencySerializer
-    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    permission_classes = [permissions.IsAuthenticated, permissions.IsSaaSAdmin]
     
     def get_queryset(self):
         """Ensure Currency is queried from public schema."""
@@ -59,8 +77,10 @@ class CurrencyDetailView(generics.RetrieveUpdateDestroyAPIView):
             return super().get_object()
     
     def get_permissions(self):
-        if self.request.method in {"GET", "PATCH", "PUT", "DELETE"}:
-            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+        if self.request.method in {"PATCH", "PUT", "DELETE"}:
+            return [permissions.IsAuthenticated(), IsSaaSAdmin()]  # Only SaaS admin can modify
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated()]  # Any authenticated user can view
         return [permissions.IsAuthenticated()]
     
     def update(self, request, *args, **kwargs):

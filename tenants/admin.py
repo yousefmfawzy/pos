@@ -4,6 +4,7 @@ from .models import Tenant, Domain, Client, Currency, MeasureUnit
 from .models import BusinessCategory
 
 
+# ... existing code ...
 
 @admin.register(Currency)
 class CurrencyAdmin(admin.ModelAdmin):
@@ -13,9 +14,16 @@ class CurrencyAdmin(admin.ModelAdmin):
     ordering = ('code',)
     
     def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs
-
+        """Ensure Currency is queried from public schema."""
+        from django_tenants.utils import schema_context, get_public_schema_name
+        with schema_context(get_public_schema_name()):
+            return super().get_queryset(request)
+    
+    def save_model(self, request, obj, form, change):
+        """Save currency in public schema."""
+        from django_tenants.utils import schema_context, get_public_schema_name
+        with schema_context(get_public_schema_name()):
+            super().save_model(request, obj, form, change)
 
 @admin.register(Tenant)
 class TenantAdmin(admin.ModelAdmin):

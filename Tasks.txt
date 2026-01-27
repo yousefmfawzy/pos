@@ -1,9 +1,12 @@
-post /manager/categories/    don't allow same name (Done)
+move currencies to saas level
+
+
+نسمع كل الكلام ده فى باقى السيستم زى ال product و غيرها 
+
 
 7. Tenant Data Backup
 نسخ احتياطي لبيانات المستأجر
 
-نسمع كل الكلام ده فى باقى السيستم زى ال product و غيرها 
 
 4. Business Categories Management
 إدارة فئات الأعمال
