@@ -1,0 +1,1422 @@
+{
+  "info": {
+    "_postman_id": "8008aaaa-ddba-4b95-b946-ef1fc7052bd1",
+    "name": "saas admin level",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47542456",
+    "_collection_link": "https://go.postman.co/collection/47083684-8008aaaa-ddba-4b95-b946-ef1fc7052bd1?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "login as saas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "let data = {};\r",
+                  "try { data = pm.response.json(); } catch (e) {}\r",
+                  "\r",
+                  "// Extract tokens from nested token object\r",
+                  "if (data.token && data.token.access) {\r",
+                  "    pm.environment.set(\"saas_access_token\", data.token.access);\r",
+                  "}\r",
+                  "\r",
+                  "if (data.token && data.token.refresh) {\r",
+                  "    pm.environment.set(\"saas_refresh_token\", data.token.refresh);\r",
+                  "}\r",
+                  "\r",
+                  "// Console log for verification (fixed variable name)\r",
+                  "console.log(\"Saved access:\", (pm.environment.get(\"saas_access_token\") || \"\").slice(0, 20));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"admin@admin.com\",\r\n    \"password\": \"123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/login/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "login",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"refresh_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc1ODgwOTk5MiwiaWF0IjoxNzU4NzIzNTkyLCJqdGkiOiI5ODg3NDMxZWY5YmM0YjIwODY2YWM4NGYwM2Q0MjY1MSIsInVzZXJfaWQiOiIxIn0._9GB95qRbBeeme2X-Q06KAzqM9n3xt-_zbLWr1ASFmk\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}api/saas/logout/",
+              "host": [
+                "{{saas_base_url}}api"
+              ],
+              "path": [
+                "saas",
+                "logout",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "use refresh to get access",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"refresh\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc1NDczMDUxMSwiaWF0IjoxNzU0NjQ0MTExLCJqdGkiOiI0OGJhY2JlNmI4NzE0ZWJiOTUzMTg0Y2JjZGI5ZjllNiIsInVzZXJfaWQiOiIyIn0.daznHp724z-M9yYJNVFOmzSv1dPCjEY9NtAdeetmiyI\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}token/refresh/",
+              "host": [
+                "{{saas_base_url}}token"
+              ],
+              "path": [
+                "refresh",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "saas profile",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}api/saas/me/",
+              "host": [
+                "{{saas_base_url}}api"
+              ],
+              "path": [
+                "saas",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tenant& domain &client",
+      "item": [
+        {
+          "name": "create tenant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "",
+                "value": "",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "uuid": "e3eaa15d-9f16-4451-91cb-6b2262370ddb",
+                  "src": "postman-cloud:///1f0d9d89-c5b7-4c50-b865-00e5cecd7217",
+                  "disabled": true
+                },
+                {
+                  "key": "arabic_name",
+                  "value": "تجربة",
+                  "type": "text",
+                  "uuid": "640eefb0-2d92-4d57-bf4f-9a3375540d33"
+                },
+                {
+                  "key": "english_name",
+                  "value": "test",
+                  "type": "text",
+                  "uuid": "4d51a32d-4b9b-45f3-9898-f57f6184b9d9"
+                },
+                {
+                  "key": "Commercial_Record",
+                  "value": "123",
+                  "type": "text",
+                  "uuid": "74343243-c0df-4e12-9f9b-aa6c7ead4a53",
+                  "disabled": true
+                },
+                {
+                  "key": "Subscription_Price",
+                  "value": "767.23",
+                  "type": "text",
+                  "uuid": "72155e5b-19c7-471e-b222-6787578318c0",
+                  "disabled": true
+                },
+                {
+                  "key": "Currency",
+                  "value": "UAE",
+                  "type": "text",
+                  "uuid": "9c6c7cc3-b188-47f9-a8a5-03292a365a85",
+                  "disabled": true
+                },
+                {
+                  "key": "Start_Date",
+                  "value": "2025-12-31",
+                  "type": "text",
+                  "uuid": "e768182d-aad6-4525-bdf0-d3e1e0abfa7c"
+                },
+                {
+                  "key": "End_Date",
+                  "value": "2026-2-28",
+                  "type": "text",
+                  "uuid": "fd75a3de-3b64-400d-a510-18116381b530"
+                },
+                {
+                  "key": "on_trial",
+                  "value": "false",
+                  "type": "text",
+                  "uuid": "8b53e03a-8ec8-4a85-896d-480f2cd7e35f"
+                },
+                {
+                  "key": "is_active",
+                  "value": "true",
+                  "type": "text",
+                  "uuid": "95afb561-3ce1-408e-a1c6-fc498ad5711a"
+                },
+                {
+                  "key": "no_users",
+                  "value": "100",
+                  "type": "text",
+                  "uuid": "1c00a13e-d29d-4217-be73-e9c352abf80f"
+                },
+                {
+                  "key": "Activity_Type",
+                  "value": "other",
+                  "type": "text",
+                  "uuid": "c9bbf938-1eb4-49d1-892f-c182f69a0f54"
+                },
+                {
+                  "key": "no_branches",
+                  "value": "30",
+                  "type": "text",
+                  "uuid": "eb729a56-5f72-4eb4-b7c8-d8724e31e9b7"
+                },
+                {
+                  "key": "subdomain",
+                  "value": "test",
+                  "type": "text",
+                  "uuid": "ff041393-42dc-4655-b73f-f3aceac3cd7d"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/tenants/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "tenants",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list Tenants",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{saas_access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer ",
+                "description": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzUzNjI2NDkwLCJpYXQiOjE3NTM2MTkyOTB9.puTFGuq7OUT3ceJM-19nX-bUj9BVCEFiHYAxh3N4Zc8",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/tenants/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "tenants",
+                ""
+              ]
+            },
+            "description": "## this endpoint to list all tenants"
+          },
+          "response": []
+        },
+        {
+          "name": "get one tenant by id",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/tenants/59/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "tenants",
+                "59",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get one tenant by domain",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/tenants/ymy/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "tenants",
+                "ymy",
+                ""
+              ]
+            },
+            "description": "# for all users"
+          },
+          "response": []
+        },
+        {
+          "name": "create domain",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "    {\r\n        \"domain\": \"test.localhost\",\r\n        \"is_primary\": true,\r\n        \"tenant\": 15\r\n    }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/domains/",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "domains",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update tenant",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"schema\": \"ymy\"\r\n\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/tenants/2/",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "tenants",
+                "2",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CLIENT data NOT USED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \r\n    \"arabic_name\":\"osos\",\r\n    \"english_name\":\"osos\",\r\n    \"email\":\"osos@test2.com\",\r\n    \"phone\":123897987,\r\n    \"schema\":\"ymy\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/addclients/",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "addclients",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list clients",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"tenant\":2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/clients/?tenant=1",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "clients",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tenant",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retrive one client",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"tenant\":22,\r\n    \"arabic_name\":\"يوسف\",\r\n    \"english_name\":\"youssef\",\r\n    \"email\":\"yousef2@test2.com\",\r\n    \"phone\":123456\r\n}"
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/clients/1/?tenant=1",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "clients",
+                "1",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tenant",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "del client",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "    {\r\n\r\n        \"tenant\": 2,\r\n        \"arabic_name\": \"يوسف\",\r\n        \"english_name\": \"yousseff\",\r\n        \"email\": \"yaraharby22@gmail.com\",\r\n        \"phone\": \"1221781423\"\r\n    }"
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/deleteclients/9/?tenant=1",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "deleteclients",
+                "9",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tenant",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update client",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "    {\r\n        \"tenant\":1,\r\n        \"email\": \"yousseff22@gmail.com\"\r\n\r\n    }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}ten/updateclients/1/?tenant=1",
+              "host": [
+                "{{saas_base_url}}ten"
+              ],
+              "path": [
+                "updateclients",
+                "1",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tenant",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "user",
+      "item": [
+        {
+          "name": "create user for saas",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n      \r\n    \"email\":\"toka@saas.com\",\r\n    \"username\":\"toka\",\r\n    \"password\" :\"123456\",\r\n    \"password2\" :\"123456\"\r\n\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/addadmin/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "addadmin",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list saas admins",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/users/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "users",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update admin",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"username\" : \"demo\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/updateuser/1/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "updateuser",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get admin",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n      \r\n    \"email\":\"yaraharby@9gmail.com\",\r\n    \"username\":\"yara2\",\r\n    \"password\" :\"123\"\r\n\r\n}"
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/getuser/1/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "getuser",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete admin",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/deleteuser/0/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "deleteuser",
+                "0",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New Request",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"username\": \"off2\",\r\n  \"email\": \"off2@mail.com\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/managers/41/?schema=ymy",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "managers",
+                "41",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "schema",
+                  "value": "ymy"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "measure-units",
+      "item": [
+        {
+          "name": "All measure-units",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/ten/measure-units/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "measure-units",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create measure-units",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"kilo\",\r\n    \"abbreviation\": \"k\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/measure-units/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "measure-units",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "one measure-unit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/ten/measure-units/1",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "measure-units",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update measure-unit",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"kiloo\",\r\n    \"abbreviation\": \"kilo\",\r\n    \"is_active\" :\"true\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/ten/measure-units/1/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "measure-units",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "one measure-unit",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/ten/measure-units/1/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "measure-units",
+                "1",
+                ""
+              ]
+            },
+            "description": "# you can activate it using patch endpoint or from django panel"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "tenant users",
+      "item": [
+        {
+          "name": "retrive managers",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/managers/?schema=test",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "managers",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "schema",
+                  "value": "test"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "add tenant user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"schema\":\"test\",\r\n    \"username\":\"anager\",\r\n    \"email\":\"manager@test.com\", \r\n    \"password\":\"123456\",\r\n    \"role\":\"Manager\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/addtenantusers/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "addtenantusers",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update manager",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"yara2\",\r\n  \"email\": \"yara2@gmail.com\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/updatemanagers/1/?schema=test4",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "updatemanagers",
+                "1",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "schema",
+                  "value": "test4"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete manager",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/api/saas/deletemanagers/1/?schema=test",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "api",
+                "saas",
+                "deletemanagers",
+                "1",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "schema",
+                  "value": "test"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "currencies sys",
+      "item": [
+        {
+          "name": "all currencies",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tenant_access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/currency/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "currency",
+                ""
+              ]
+            },
+            "description": "# list all payment methods ( active and not active )"
+          },
+          "response": []
+        },
+        {
+          "name": "one currency",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tenant_access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/3/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "3",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create currency",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"dollars\",\r\n    \"code\":\"$$\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update payment method",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"knt\",\r\n    \"code\":\"Kk\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/1/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "1",
+                ""
+              ]
+            },
+            "description": "# Manager only"
+          },
+          "response": []
+        },
+        {
+          "name": "deactivate payment method",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"knet\",\r\n    \"code\":\"K\"\r\n}\r\n\r\n//  you can activate it using django panel",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/3/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "3",
+                ""
+              ]
+            },
+            "description": "# Manager only"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "payment sys Copy",
+      "item": [
+        {
+          "name": "all currencies",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tenant_access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{saas_base_url}}/ten/currencies/",
+              "host": [
+                "{{saas_base_url}}"
+              ],
+              "path": [
+                "ten",
+                "currencies",
+                ""
+              ]
+            },
+            "description": "# list all payment methods ( active and not active )"
+          },
+          "response": []
+        },
+        {
+          "name": "one currency",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tenant_access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/3/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "3",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create currency",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"dollars\",\r\n    \"code\":\"$$\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update payment method",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"knt\",\r\n    \"code\":\"Kk\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/1/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "1",
+                ""
+              ]
+            },
+            "description": "# Manager only"
+          },
+          "response": []
+        },
+        {
+          "name": "deactivate payment method",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"knet\",\r\n    \"code\":\"K\"\r\n}\r\n\r\n//  you can activate it using django panel",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/seller/currency/3/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "seller",
+                "currency",
+                "3",
+                ""
+              ]
+            },
+            "description": "# Manager only"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{saas_access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

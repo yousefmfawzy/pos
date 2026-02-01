@@ -1,0 +1,708 @@
+{
+  "info": {
+    "_postman_id": "4cfa9b04-8380-4992-bf81-bb9d007ccbef",
+    "name": "supplier",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47542456",
+    "_collection_link": "https://go.postman.co/collection/47083684-4cfa9b04-8380-4992-bf81-bb9d007ccbef?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "add suppliers",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"supplier_name\": \"Office World\",\r\n  \"email\": \"sales@officeworld.com\",\r\n  \"phone_number\": \"0111111111\",\r\n  \"contact_person\": \"Mona Ibrahim\",\r\n  \"company\": \"Office World Ltd.\",\r\n  \"join_date\": \"2025-08-27\",\r\n  \"address\": \"Alexandria, Egypt\",\r\n  \"status\": \"Active\",\r\n  \"rating\": 5,\r\n  \"payment_terms\": \"Cash\",\r\n  \"credit_limit\": 5000,\r\n  \"notes\": \"Fast delivery\"\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/suppliers/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "suppliers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list suppliers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/suppliers/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "suppliers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "rtrive one supplier",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/suppliers/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "suppliers",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update supplier",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"phone_number\": \"0111111111\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/suppliers/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "suppliers",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add receipt",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "type",
+              "value": "Customer",
+              "type": "text",
+              "uuid": "ff18630e-59cf-4fd5-8bf0-265a67a7afce"
+            },
+            {
+              "key": "received_from",
+              "value": "jesya",
+              "type": "text",
+              "uuid": "367acc6f-1225-43a2-b129-6bdd67798fe1"
+            },
+            {
+              "key": "receipt_number",
+              "value": "123",
+              "type": "text",
+              "uuid": "f9bdf70a-3725-42a8-b39d-3e0cce9d1233"
+            },
+            {
+              "key": "amount",
+              "value": "22",
+              "type": "text",
+              "uuid": "10309b2d-a77b-4c3a-837c-1c0ae0ef3008"
+            },
+            {
+              "key": "paymant_way",
+              "value": "Cash",
+              "type": "text",
+              "uuid": "1c0ec831-a522-44b1-88f3-5f3a1014322a"
+            },
+            {
+              "key": "on_bank",
+              "value": "cib",
+              "type": "text",
+              "uuid": "e09b6f05-c105-4dc2-b3d8-608724ff360d"
+            },
+            {
+              "key": "purpose",
+              "value": "",
+              "type": "text",
+              "uuid": "b14318ca-0892-4d57-a8f7-c80c87a25a8d"
+            },
+            {
+              "key": "receiver",
+              "value": "yara",
+              "type": "text",
+              "uuid": "40be6520-77ef-4252-b236-6da2ec235065"
+            },
+            {
+              "key": "attachment",
+              "type": "file",
+              "uuid": "2a1d3714-ea78-4211-b573-83ee13016ee9",
+              "src": [
+                "/C:/Users/yarah/OneDrive/الصور/books.jpg",
+                "/C:/Users/yarah/OneDrive/الصور/1.jpg"
+              ]
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/receipts/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "receipts",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list receipts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/receipts/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "receipts",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one receipt",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/receipts/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "receipts",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update receipt",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"on_bank\": \"CIB\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/receipts/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "receipts",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add purchase",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"supplier\": 1,\r\n  \"expected_delivery\": \"2025-09-10T10:30:00Z\",\r\n  \"status\": \"Pending\",\r\n  \"notes\": \"Deliver ASAP\",\r\n  \"items\": [\r\n    {\"item_name\": \"Laptop\", \"quantity\": 2, \"unit_price\": 1500},\r\n    {\"item_name\": \"Mouse\", \"quantity\": 5, \"unit_price\": 50}\r\n  ]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/purchasess/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "purchasess",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list purchasess",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/purchasess/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "purchasess",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one pur",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/purchasess/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "purchasess",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update one pur",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n  \"notes\": \"yarab ya5lass\"\r\n \r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/purchasess/2/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "purchasess",
+            "2",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add invoice",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"supplier\": 1,\r\n  \"issue_date\": \"2025-09-01\",\r\n  \"due_date\": \"2025-09-08\",\r\n  \"status\": \"Pending\",\r\n  \"payment_method\": \"Bank Transfer\",\r\n  \"notes\": \"Please process quickly\",\r\n  \"tax\": 5,\r\n  \"items\": [\r\n    {\r\n      \"item_name\": \"Printer Paper\",\r\n      \"quantity\": 10,\r\n      \"unit_price\": 50\r\n    },\r\n    {\r\n      \"item_name\": \"Ink Cartridge\",\r\n      \"quantity\": 2,\r\n      \"unit_price\": 200\r\n    }\r\n  ]\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/supinvoices/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "supinvoices",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list invoices",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"customer_name\": \"Ali Hassan\",\r\n  \"customer_phone\": 201234567890,\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 15,\r\n      \"quantity\": 2\r\n    },\r\n    {\r\n      \"product_id\": 12,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/supinvoices/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "supinvoices",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one invoice",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}seller/supinvoices/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "supinvoices",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update invoice",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\":\"Paid\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/supinvoices/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "supinvoices",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add purchase return",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"supplier\":2 ,\r\n\"purchase_item\":4,\r\n \"quantity\":1,\r\n  \"return_reason\":\"kefy kdaa\",\r\n   \"created_at\":\"2025-09-02\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/returns/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "returns",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list returns",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"supplier\":1 ,\r\n\"purchase_item\":1,\r\n \"quantity\":1,\r\n  \"return_reason\":\"kefy kdaa\",\r\n   \"created_at\":\"2025-09-02\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/returns/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "returns",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one return",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"supplier\":1 ,\r\n\"purchase_item\":1,\r\n \"quantity\":1,\r\n  \"return_reason\":\"kefy kdaa\",\r\n   \"created_at\":\"2025-09-02\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/returns/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "returns",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update return",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n  \"return_reason\":\"no reason\"\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/returns/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "returns",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add voucher",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"voucher_number\": \"EXP-2025-003\",\r\n  \"voucher_type\": \"Expense\",\r\n  \"date\": \"2025-09-02\",\r\n  \"amount\": \"1200.00\",\r\n  \"payment_method\": \"Cash\",\r\n  \"category\": \"Travel\",\r\n  \"recipient\": \"Ahmed Ali\",\r\n  \"description\": \"Business trip expenses\",\r\n  \"notes\": \"Taxi + Hotel\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/vouchers/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "vouchers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list vouchers",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"voucher_number\": \"EXP-2025-001\",\r\n  \"voucher_type\": \"Expense\",\r\n  \"date\": \"2025-09-02\",\r\n  \"amount\": \"1200.00\",\r\n  \"payment_method\": \"Cash\",\r\n  \"category\": \"Travel\",\r\n  \"recipient\": \"Ahmed Ali\",\r\n  \"description\": \"Business trip expenses\",\r\n  \"notes\": \"Taxi + Hotel\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/vouchers/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "vouchers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive vouchers",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"voucher_number\": \"EXP-2025-001\",\r\n  \"voucher_type\": \"Expense\",\r\n  \"date\": \"2025-09-02\",\r\n  \"amount\": \"1200.00\",\r\n  \"payment_method\": \"Cash\",\r\n  \"category\": \"Travel\",\r\n  \"recipient\": \"Ahmed Ali\",\r\n  \"description\": \"Business trip expenses\",\r\n  \"notes\": \"Taxi + Hotel\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/vouchers/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "vouchers",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update vouchers",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n  \"notes\": \"Taxi + Hotel !\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/vouchers/1/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "vouchers",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete vouchers",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"voucher_number\": \"EXP-2025-001\",\r\n  \"voucher_type\": \"Expense\",\r\n  \"date\": \"2025-09-02\",\r\n  \"amount\": \"1200.00\",\r\n  \"payment_method\": \"Cash\",\r\n  \"category\": \"Travel\",\r\n  \"recipient\": \"Ahmed Ali\",\r\n  \"description\": \"Business trip expenses\",\r\n  \"notes\": \"Taxi + Hotel\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}seller/vouchers/2/",
+          "host": [
+            "{{tenant_base_url}}seller"
+          ],
+          "path": [
+            "vouchers",
+            "2",
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tenant_access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

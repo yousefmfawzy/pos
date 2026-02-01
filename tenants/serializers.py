@@ -75,8 +75,10 @@ class ClientSerializer(serializers.ModelSerializer):
 
 class TenantSerializer(serializers.ModelSerializer):
     subdomain_auto_generated = serializers.BooleanField(write_only=True, default=True)
-    Currency = serializers.CharField(source='Currency.code', read_only=True)
+    Currency = serializers.SerializerMethodField()
     currency_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    currency_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)  # ADD THIS LINE HERE
+
 
     class Meta:
         model = Tenant
@@ -90,6 +92,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "subdomain_auto_generated",
             "Currency",
             "currency_code",
+            "currency_id",
             "Start_Date",
             "End_Date",
             "on_trial",
@@ -108,6 +111,30 @@ class TenantSerializer(serializers.ModelSerializer):
             "Start_Date": {"required": False},
             "End_Date": {"required": False},
         }
+
+    def get_Currency(self, obj):
+        """Return Currency as object with id, code, name, and symbol"""
+        if obj.Currency:
+            return {
+                "id": obj.Currency.id,
+                "code": obj.Currency.code,
+                "name": obj.Currency.name,
+                "symbol": obj.Currency.symbol,
+                "is_active": obj.Currency.is_active
+            }
+        return None
+    
+    def validate_currency_id(self, value):  
+        """Validate currency_id and ensure currency exists."""
+        if value is not None:
+            try:
+                with schema_context(get_public_schema_name()):
+                    currency = Currency.objects.get(id=value, is_active=True)
+            except Currency.DoesNotExist:
+                raise serializers.ValidationError(
+                    f"Currency with ID '{value}' not found or is inactive."
+                )
+        return value
     
     def validate_arabic_name(self, value):
         if not re.match(r'^[أ-ي\s]+$', value):
@@ -127,7 +154,8 @@ class TenantSerializer(serializers.ModelSerializer):
         if value:
             value = value.upper().strip()
             try:
-                currency = Currency.objects.get(code=value, is_active=True)
+                with schema_context(get_public_schema_name()):
+                    currency = Currency.objects.get(code=value, is_active=True)
             except Currency.DoesNotExist:
                 raise serializers.ValidationError(
                     f"Currency with code '{value}' not found or is inactive."
@@ -287,30 +315,44 @@ class TenantSerializer(serializers.ModelSerializer):
 
         return tenant
     
+    
     def update(self, instance, validated_data):
         """Update a tenant and its related branches."""
-        # Handle currency_code
-        currency_code = validated_data.pop('currency_code', None)
-        if currency_code:
-            currency_code = currency_code.upper().strip()
+        # Handle Currency_id (integer) - prioritize this over currency_code
+        currency_id = validated_data.pop('currency_id', None)  # Change from 'Currency_id' to 'currency_id'
+        if currency_id is not None:
             try:
-                currency = Currency.objects.get(code=currency_code, is_active=True)
-                validated_data['Currency'] = currency
-            except Currency.DoesNotExist:
-                # Default to USD if currency not found
-                try:
-                    currency = Currency.objects.get(code='USD')
+                with schema_context(get_public_schema_name()):
+                    currency = Currency.objects.get(id=currency_id, is_active=True)
                     validated_data['Currency'] = currency
+            except Currency.DoesNotExist:
+                raise serializers.ValidationError(
+                    f"Currency with ID '{currency_id}' not found or is inactive."
+                )
+        else:
+            # Handle currency_code (string) if currency_id not provided
+            currency_code = validated_data.pop('currency_code', None)
+            if currency_code:
+                currency_code = currency_code.upper().strip()
+                try:
+                    with schema_context(get_public_schema_name()):
+                        currency = Currency.objects.get(code=currency_code, is_active=True)
+                        validated_data['Currency'] = currency
                 except Currency.DoesNotExist:
-                    pass
+                    # Default to USD if currency not found
+                    try:
+                        with schema_context(get_public_schema_name()):
+                            currency = Currency.objects.get(code='USD')
+                            validated_data['Currency'] = currency
+                    except Currency.DoesNotExist:
+                        pass
         
         # Remove auto_generate flag if present
         validated_data.pop('subdomain_auto_generated', None)
         
         for attr, value in validated_data.items():
-            setattr(instance, attr, value)
+             setattr(instance, attr, value)
         instance.save()
-
         
         return instance
 

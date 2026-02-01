@@ -1,0 +1,414 @@
+{
+  "info": {
+    "_postman_id": "28e6fb51-1683-4d45-86fb-8cba71ccae43",
+    "name": "seller",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47542456",
+    "_collection_link": "https://go.postman.co/collection/47083684-28e6fb51-1683-4d45-86fb-8cba71ccae43?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "product",
+      "item": [
+        {
+          "name": "add product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"arabic_name\": \"6بسبوسة\",\r\n    \"english_name\": \"Basbousa6\",\r\n    \"description\": \"حلوى شرقية\",\r\n    \"price\": \"25.50\",\r\n    \"current_stock\": 50,\r\n    \"min_stock\": 10,\r\n    \"unit_size\": \"1.00\",\r\n    \"category_id\": 2,\r\n    \"subcategory_id\": 1,\r\n    \"unit_type_id\": 2,\r\n    \"supplier_id\":1\r\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/products/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "products",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list products",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"customer_neme\" :\"yara\",\r\n    \"customer_email\":\"yara11@gmail.com\" ,\r\n    \"customer_phone\":\"221781423\",\r\n    \"customer_address\":\"\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"Active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/products/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "products",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retrive one product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/products/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "products",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update product",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"category\": 10\r\n    // \"subcategory\" : 1,\r\n    // \"unit_type\":1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/products/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "products",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "orders",
+      "item": [
+        {
+          "name": "retrive an order",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n\r\n  \"payment_type\": \"card\"\r\n\r\n}"
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/orders/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "orders",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"customer\":\"1\" ,\r\n  \"seller\": 4,\r\n  \"status\": \"pending\",\r\n  \"payment_type\": \"cash\",\r\n  \"items\": [\r\n    {\"product_id\": 4, \"quantity\": 2}\r\n\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/orders/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "orders",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list orders",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"customer\":\"\" ,\r\n  \"seller\": 35,\r\n  \"status\": \"pending\",\r\n  \"payment_type\": \"cash\",\r\n  \"items\": [\r\n    {\"product_id\": 12, \"quantity\": 2}\r\n\r\n  ]\r\n}"
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/orders/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "orders",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "supplier return",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"returns\": [\r\n    {\r\n      \"order\": 2,\r\n      \"product\": 2,\r\n      \"quantity\": 1,\r\n      \"reason\": \"Defective item\"\r\n    },\r\n    {\r\n      \"order\": 2,\r\n      \"product\": 2,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/supreturns/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "supreturns",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "list returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/supplierreturns/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "supplierreturns",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retrive one return",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/supplierreturns/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "supplierreturns",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retrive one customer return",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/customerreturns/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "customerreturns",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update order",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n\r\n  \"payment_type\": \"card\"\r\n\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/orders/1/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "orders",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/orders/6/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "orders",
+                "6",
+                ""
+              ]
+            },
+            "description": "list all items in order using order id"
+          },
+          "response": []
+        },
+        {
+          "name": "customer return",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"returns\": [\r\n    {\r\n      \"order\": 5,\r\n      \"product\": 1,\r\n      \"quantity\": 1,\r\n      \"reason\": \"Customer request\"\r\n    },\r\n    {\r\n      \"order\": 6,\r\n      \"product\": 2,\r\n      \"quantity\": 1,\r\n      \"reason\": \"Customer request\"\r\n    },\r\n    {\r\n      \"order\": 7,\r\n      \"product\": 1,\r\n      \"quantity\": 1,\r\n      \"reason\": \"Customer request\"\r\n    },\r\n    {\r\n      \"order\": 8,\r\n      \"product\": 2,\r\n      \"quantity\": 1,\r\n      \"reason\": \"Customer request\"\r\n    }\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}seller/costreturns/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "costreturns",
+                ""
+              ]
+            },
+            "description": "return many items from many orders"
+          },
+          "response": []
+        },
+        {
+          "name": "list customer return",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}seller/customerreturns/",
+              "host": [
+                "{{tenant_base_url}}seller"
+              ],
+              "path": [
+                "customerreturns",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tenant_access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "info": {
+    "_postman_id": "01f57483-9305-4c83-9ede-db4e1f426af4",
+    "name": "customer",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47542456",
+    "_collection_link": "https://go.postman.co/collection/47083684-01f57483-9305-4c83-9ede-db4e1f426af4?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "add customer",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"customer_name\" :\"yara\",\r\n    \"customer_email\":\"yara11@gmail.com\" ,\r\n    \"customer_phone\":\"221781423\",\r\n    \"customer_address\":\"3rer\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/customers/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "customers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}customer/customers/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "customers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}customer/customers/5/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "customers",
+            "5",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update customer",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n    \"customer_address\":\"imbaba\"\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/customers/5/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "customers",
+            "5",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add customer invoice",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"customer_name\": \"Ali Hassan\",\r\n  \"customer_phone\": 201234567890,\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 1,\r\n      \"quantity\": 2\r\n    }\r\n  ]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/invoices/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "invoices",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list invoices",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"customer_name\": \"Ali Hassan\",\r\n  \"customer_phone\": 201234567890,\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 15,\r\n      \"quantity\": 2\r\n    },\r\n    {\r\n      \"product_id\": 12,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/invoices/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "invoices",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update invoice",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n        \"customer_name\": \"Ali\"\r\n \r\n            }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/invoices/15/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "invoices",
+            "15",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add return of customer",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"customer\":1,\r\n  \"order_item\": 1,\r\n  \"quantity\": 1,\r\n  \"return_reason\": \"Defective product\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/returns/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "returns",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list returns of customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{tenant_base_url}}customer/returns/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "returns",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one return of cust",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"customer\":4,\r\n  \"order_item\": 6,\r\n  \"quantity\": 1,\r\n  \"return_reason\": \"Defective product\"\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/returns/1/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "returns",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update ret of cust",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\r\n    \"return_reason\": \"kafi kda\"\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}customer/returns/1/",
+          "host": [
+            "{{tenant_base_url}}customer"
+          ],
+          "path": [
+            "returns",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "http://ymy.localhost:8000/media/uploads/%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%85%D9%82%D8%AF%D8%B3_%D9%83%D8%A7%D9%85%D9%84_14_09_2023_02_22_55_%D9%85.png",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://ymy.localhost:8000/media/uploads/%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%85%D9%82%D8%AF%D8%B3_%D9%83%D8%A7%D9%85%D9%84_14_09_2023_02_22_55_%D9%85.png",
+          "protocol": "http",
+          "host": [
+            "ymy",
+            "localhost"
+          ],
+          "port": "8000",
+          "path": [
+            "media",
+            "uploads",
+            "%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%85%D9%82%D8%AF%D8%B3_%D9%83%D8%A7%D9%85%D9%84_14_09_2023_02_22_55_%D9%85.png"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "http://127.0.0.1:8000/saas/logout/",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/saas/logout/",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "saas",
+            "logout",
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tenant_access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

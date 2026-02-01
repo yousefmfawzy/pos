@@ -1,0 +1,591 @@
+{
+  "info": {
+    "_postman_id": "ad9863b6-19b9-4756-832e-f52ee85152ab",
+    "name": "users(manager)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47542456",
+    "_collection_link": "https://go.postman.co/collection/47083684-ad9863b6-19b9-4756-832e-f52ee85152ab?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "product categories",
+      "item": [
+        {
+          "name": "all categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/categories/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "categories",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create category",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \" main dish2\",\r\n    \"description\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/categories/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "categories",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "one category",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/categories/2/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "categories",
+                "2",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update category",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"id\": 3,\r\n    \"name\": \"test Main dish\",\r\n    \"description\": \"هذا الطبق فاخر  \",\r\n    \"is_active\": true,\r\n    \"created_at\": \"2026-01-01T17:01:48.082161Z\",\r\n    \"updated_at\": \"2026-01-01T17:01:48.082161Z\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/categories/2/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "categories",
+                "2",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "deactivate category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/categories/3/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "categories",
+                "3",
+                ""
+              ]
+            },
+            "description": "## there is no delete just be not active"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "subcategories",
+      "item": [
+        {
+          "name": "all subcategories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/subcategories/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "subcategories",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create subcategory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \" main dish2\",\r\n    \"description\": null,\r\n    \"category_id\":2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/subcategories/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "subcategories",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "one subcategory",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/subcategories/1/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "subcategories",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update subcategory",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{   \r\n    \"category_id\":2,\r\n    \"name\": \"sub Main dish\",\r\n    \"description\": \"هذا الطبق فاخر  \"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/subcategories/1/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "subcategories",
+                "1",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "deactivate category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{tenant_base_url}}/manager/subcategories/1/",
+              "host": [
+                "{{tenant_base_url}}"
+              ],
+              "path": [
+                "manager",
+                "subcategories",
+                "1",
+                ""
+              ]
+            },
+            "description": "## there is no delete just be not active"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "login tenant user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "let data = {};\r",
+              "try { data = pm.response.json(); } catch (e) {}\r",
+              "\r",
+              "\r",
+              "// Extract tokens from nested token object\r",
+              "if (data.token && data.token.access) {\r",
+              "    pm.environment.set(\"tenant_access_token\", data.token.access);\r",
+              "}\r",
+              "\r",
+              "if (data.token && data.token.refresh) {\r",
+              "    pm.environment.set(\"tenant_refresh_token\", data.token.refresh);\r",
+              "}\r",
+              "\r",
+              "// Console log for verification (fixed variable name)\r",
+              "console.log(\"Saved access:\", (pm.environment.get(\"tenant_access_token\") || \"\").slice(0, 20));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"email\":\"manager@ymy.com\", \r\n    \"password\":\"123456\"\r\n\r\n    // saller@ymy.com  -- seller\r\n    // manager@ymy.com  -- manager\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}/tenuser/login/",
+          "host": [
+            "{{tenant_base_url}}"
+          ],
+          "path": [
+            "tenuser",
+            "login",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "create user",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"username\":\"seller name\",\r\n    \"email\":\"saller@ymy.com\", \r\n    \"password\":\"123456\",\r\n    \"role\":\"Seller\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/tenantusers/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "tenantusers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list users",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/tenantusers/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "tenantusers",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update users",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \r\n        \"email\": \"poot@gmail.com\",\r\n        \"username\": \"poot\",\r\n        \"password\":\"123456\",\r\n        \"role\": \"Delivery\"\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/tenantusers/2/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "tenantusers",
+            "2",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete user",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/tenantusers/5/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "tenantusers",
+            "5",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add branche",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"name\":\"فرع دبي\",\r\n    \"contact_email\":\"yara@devall.org\",\r\n    \"contact_phone\":1221781423\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/branches/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "branches",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "list branches",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"name\":\"فرع الدقي\",\r\n    \"contact_email\":\"yara@devall.org\",\r\n    \"contact_phone\":1221781423\r\n}"
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/branches/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "branches",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "retrive one branche",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{tenant_base_url}}tenuser/branches/1/",
+          "host": [
+            "{{tenant_base_url}}tenuser"
+          ],
+          "path": [
+            "branches",
+            "1",
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tenant_access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
