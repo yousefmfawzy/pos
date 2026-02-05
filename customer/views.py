@@ -64,20 +64,78 @@ class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
         return super().get_permissions()
     
 
+
 class ReturnCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Returns_of_customer.objects.all()
     serializer_class = serializers.ReturnSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
-    def perform_create(self, serializer):
-        serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
-        if self.request.method == 'GET':
+        if self.request.method == "GET":
             return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
-    
+
+    def create(self, request, *args, **kwargs):
+        data = request.data
+        if isinstance(data, dict) and "items" in data and "order_id" in data:
+            return self._create_bulk(request)
+        return super().create(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        ret = serializer.save()
+        order = ret.order
+        if order and not order.items.exists():
+            order.delete()
+
+    def _create_bulk(self, request):
+        order_id = request.data.get("order_id")
+        items = request.data.get("items", [])
+        if not items:
+            return Response(
+                {"items": ["This list may not be empty."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            order = Order.objects.get(pk=order_id)
+        except Order.DoesNotExist:
+            return Response(
+                {"order_id": "Order not found."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if order.customer is None:
+            return Response(
+                {"order_id": "Order has no customer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        created = []
+        errors = []
+        for idx, item in enumerate(items):
+            payload = {
+                "order_id": order_id,
+                "product_id": item.get("product_id"),
+                "quantity": item.get("quantity"),
+                "return_reason": item.get("return_reason", ""),
+            }
+            ser = serializers.ReturnSerializer(data=payload)
+            if ser.is_valid():
+                ret = ser.save()
+                created.append(serializers.ReturnSerializer(ret).data)
+            else:
+                errors.append({"index": idx, "errors": ser.errors})
+        if errors:
+            return Response(
+                {"detail": "Some items failed.", "created": created, "errors": errors},
+                status=status.HTTP_207_MULTI_STATUS,
+            )
+        order.refresh_from_db()
+        if not order.items.exists():
+            order.delete()
+        return Response(created, status=status.HTTP_201_CREATED)
+
+
+
+
 class ReturnDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Returns_of_customer.objects.all()

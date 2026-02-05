@@ -58,7 +58,7 @@ class InvoiceItem(models.Model):
     
     
 class Returns_of_customer (models.Model):
-    customer = models.ForeignKey(Customer,on_delete=models.CASCADE)
+    customer = models.ForeignKey(Customer,on_delete=models.CASCADE, null=True, blank=True)
     order_item = models.ForeignKey(OrderItem, on_delete=models.SET_NULL, null=True, blank=True)
     order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")

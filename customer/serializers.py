@@ -58,7 +58,7 @@ class ReturnSerializer(serializers.ModelSerializer):
             "order_id_display", "product_id_display",
             "quantity", "return_reason", "created_at"
         ]
-        extra_kwargs = {"customer": {"read_only": True}}
+        extra_kwargs = {"customer": {"read_only": True,"required": False}}
 
     def get_order_id_display(self, obj):
         if obj.order_id is not None:
@@ -95,9 +95,7 @@ class ReturnSerializer(serializers.ModelSerializer):
             )
 
         data["order_item"] = order_item
-        data["customer"] = order.customer
-        if order.customer is None:
-            raise serializers.ValidationError("Order has no customer.")
+        data["customer"] = order.customer  # Can be None now
         return data
 
     def create(self, validated_data):
