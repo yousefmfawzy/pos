@@ -2,6 +2,8 @@ from rest_framework import serializers
 from .models import Customer,Invoice,InvoiceItem,Returns_of_customer
 from sales.serializers import ProductSerializer
 from sales.models import Product
+from sales.models import Order, OrderItem
+
 
 class customerSerializers (serializers.ModelSerializer):
     class Meta:
@@ -40,35 +42,70 @@ class InvoiceSerializer(serializers.ModelSerializer):
     
 
 
+
+
 class ReturnSerializer(serializers.ModelSerializer):
+    order_id = serializers.PrimaryKeyRelatedField(queryset=Order.objects.all(), write_only=True)
+    product_id = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all(), write_only=True)
+    order_id_display = serializers.SerializerMethodField(read_only=True)
+    product_id_display = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = Returns_of_customer
-        fields = ["id","customer" ,"order_item", "quantity", "return_reason", "created_at"]
+        fields = [
+            "id", "customer",
+            "order_id", "product_id",
+            "order_id_display", "product_id_display",
+            "quantity", "return_reason", "created_at"
+        ]
+        extra_kwargs = {"customer": {"read_only": True}}
+
+    def get_order_id_display(self, obj):
+        return obj.order_item.order_id if obj.order_item else None
+
+    def get_product_id_display(self, obj):
+        return obj.order_item.product_id if obj.order_item else None
 
     def validate(self, data):
-        order_item = data.get("order_item") 
-        if order_item:
-           
-            if  order_item.is_returned:
-                raise serializers.ValidationError("This item cannot be returned.")
-            else:
-                order_item.is_returned = True
-            
-    
+        order = data["order_id"]
+        product = data["product_id"]
+        quantity = data["quantity"]
+
+        try:
+            order_item = OrderItem.objects.get(order=order, product=product)
+        except OrderItem.DoesNotExist:
+            raise serializers.ValidationError(
+                "No order line found for this order and product."
+            )
+
+        if order_item.is_returned:
+            raise serializers.ValidationError("This item cannot be returned.")
+
+        if quantity > order_item.quantity:
+            raise serializers.ValidationError(
+                f"Return quantity cannot exceed order quantity ({order_item.quantity})."
+            )
+
+        data["order_item"] = order_item
+        data["customer"] = order.customer
+        if order.customer is None:
+            raise serializers.ValidationError("Order has no customer.")
         return data
 
     def create(self, validated_data):
+        validated_data.pop("order_id", None)
+        validated_data.pop("product_id", None)
         order_item = validated_data["order_item"]
         qty_to_return = validated_data["quantity"]
 
-        # Create return record
         ret = Returns_of_customer.objects.create(**validated_data)
 
-        # Deduct quantity from the order item
         order_item.quantity -= qty_to_return
         if order_item.quantity == 0:
-            order_item.delete()  # remove item if nothing left
+            order_item.delete()
         else:
             order_item.save()
 
         return ret
+
+
