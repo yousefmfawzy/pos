@@ -1,17 +1,32 @@
-from django.shortcuts import render
+# from django.shortcuts import render
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated 
 from .models import Customer,InvoiceItem,Invoice,Returns_of_customer
 from . import serializers
 from tenantusers.permissions import IsSeller,TenantModulePermission
-from rest_framework_simplejwt.tokens import RefreshToken
+# from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
 from rest_framework import status, generics,permissions
 from tenantusers.authentication import TenantJWTAuthentication
 from rest_framework import viewsets
-from sales.serializers import OrderSerializer,OrderItemSerializer
-from sales.models import Order,OrderItem
+# from sales.serializers import OrderSerializer,OrderItemSerializer
+from sales.models import Order
 from rest_framework.decorators import action
+from decimal import Decimal
+
+
+
+def _recalculate_order_totals(order):
+    """Recalculate order subtotal and total_amount from remaining items after a return."""
+    order.refresh_from_db()
+    subtotal = sum(
+        item.quantity * item.product.price
+        for item in order.items.select_related("product").all()
+    )
+    order.subtotal = subtotal
+    order.total_amount = subtotal - (order.discount or Decimal("0"))
+    order.save()
+
 
 class customerCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
@@ -87,6 +102,8 @@ class ReturnCreateListView(generics.ListCreateAPIView):
         order = ret.order
         if order and not order.items.exists():
             order.delete()
+        elif order:
+            _recalculate_order_totals(order)
 
     def _create_bulk(self, request):
         order_id = request.data.get("order_id")
@@ -127,6 +144,8 @@ class ReturnCreateListView(generics.ListCreateAPIView):
         order.refresh_from_db()
         if not order.items.exists():
             order.delete()
+        else:
+            _recalculate_order_totals(order)
         return Response(created, status=status.HTTP_201_CREATED)
 
 
