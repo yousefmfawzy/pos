@@ -61,10 +61,18 @@ class ReturnSerializer(serializers.ModelSerializer):
         extra_kwargs = {"customer": {"read_only": True}}
 
     def get_order_id_display(self, obj):
-        return obj.order_item.order_id if obj.order_item else None
+        if obj.order_id is not None:
+            return obj.order_id
+        if obj.order_item:
+            return obj.order_item.order_id
+        return None
 
     def get_product_id_display(self, obj):
-        return obj.order_item.product_id if obj.order_item else None
+        if obj.product_id is not None:
+            return obj.product_id
+        if obj.order_item:
+            return obj.order_item.product_id
+        return None
 
     def validate(self, data):
         order = data["order_id"]
@@ -97,6 +105,9 @@ class ReturnSerializer(serializers.ModelSerializer):
         validated_data.pop("product_id", None)
         order_item = validated_data["order_item"]
         qty_to_return = validated_data["quantity"]
+
+        validated_data["order"] = order_item.order
+        validated_data["product"] = order_item.product
 
         ret = Returns_of_customer.objects.create(**validated_data)
 
