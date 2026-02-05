@@ -74,9 +74,15 @@ class ReturnSerializer(serializers.ModelSerializer):
         return None
 
     def validate(self, data):
+        # Only validate order/product/quantity when creating or when those fields are sent (not on PATCH with e.g. return_reason only)
+        if "order_id" not in data or "product_id" not in data:
+            return data
+
         order = data["order_id"]
         product = data["product_id"]
-        quantity = data["quantity"]
+        quantity = data.get("quantity")
+        if quantity is None:
+            return data
 
         try:
             order_item = OrderItem.objects.get(order=order, product=product)
