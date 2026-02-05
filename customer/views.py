@@ -103,11 +103,7 @@ class ReturnCreateListView(generics.ListCreateAPIView):
                 {"order_id": "Order not found."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if order.customer is None:
-            return Response(
-                {"order_id": "Order has no customer."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        
         created = []
         errors = []
         for idx, item in enumerate(items):
