@@ -5,6 +5,8 @@ from django.utils import timezone
 from tenants.models import MeasureUnit
 from manager.models import TenantCategory
 # from customer.models import Customer
+from decimal import Decimal
+
 
 
 
@@ -130,6 +132,20 @@ class Order (models.Model):
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
     kitchen_notes = models.TextField(blank=True, null=True)
     general_notes = models.TextField(blank=True, null=True)
+    def recalculate_totals(self):
+        """Recalculate subtotal and total_amount from current order items
+         (e.g. after a return)."""
+        self.refresh_from_db()
+        subtotal = sum(
+            item.quantity * item.product.price
+            for item in self.items.select_related("product").all()
+        )
+        self.subtotal = subtotal
+        self.total_amount = subtotal - (self.discount or Decimal("0"))
+        self.save()
+
+
+
 
 
 

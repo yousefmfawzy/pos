@@ -4,7 +4,6 @@ from sales.serializers import ProductSerializer
 from sales.models import Product
 from sales.models import Order, OrderItem
 
-
 class customerSerializers (serializers.ModelSerializer):
     class Meta:
         model = Customer
@@ -115,6 +114,9 @@ class ReturnSerializer(serializers.ModelSerializer):
         else:
             order_item.save()
 
+        order = order_item.order
+        if order and order.items.exists():
+            order.recalculate_totals()
         return ret
 
 
