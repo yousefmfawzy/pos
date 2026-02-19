@@ -12,6 +12,7 @@ from rest_framework import status, generics,permissions
 from django_tenants.utils import get_tenant_model, get_public_schema_name, schema_context
 import logging
 from .permissions import IsSaaSAdmin
+from .authentication import TenantAwareJWTAuthentication
 
 
 logger = logging.getLogger(__name__)
@@ -151,15 +152,21 @@ class TenantListCreateView(generics.ListCreateAPIView):
             )
 
 class TenantDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Retrieve tenant by ID. GET allows any user in that tenant; modify requires admin."""
 
     queryset = Tenant.objects.all()
     serializer_class = serializers.TenantSerializer
-    permission_classes = [permissions.IsAuthenticated,permissions.IsAdminUser] 
-    
+    authentication_classes = [TenantAwareJWTAuthentication]
+    permission_classes = [permissions.IsAuthenticated]
+
     def get_permissions(self):
-        if self.request.method in {"GET", "PATCH", "DELETE","PUT"}:
-            return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
-        return [permissions.IsAuthenticated()]
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated()]  # Any tenant user in that tenant
+        return [permissions.IsAuthenticated(), permissions.IsAdminUser()]
+
+    def get_queryset(self):
+        with schema_context(get_public_schema_name()):
+            return Tenant.objects.all()
 
 
 
@@ -411,19 +418,18 @@ class MeasureUnitDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class TenantBySubdomainView(generics.RetrieveAPIView):
-    """Retrieve tenant by subdomain"""
+    """Retrieve tenant by subdomain. Allows any user in that tenant."""
     serializer_class = serializers.TenantBySubdomainSerializer
+    authentication_classes = [TenantAwareJWTAuthentication]
     permission_classes = [permissions.IsAuthenticated]
     lookup_field = 'subdomain'
     lookup_url_kwarg = 'subdomain'
-    
+
     def get_queryset(self):
-        """Ensure Tenant is queried from public schema."""
         with schema_context(get_public_schema_name()):
             return Tenant.objects.all()
-    
+
     def get_object(self):
-        """Get tenant object from public schema by subdomain."""
         subdomain = self.kwargs.get('subdomain')
         with schema_context(get_public_schema_name()):
             try:
