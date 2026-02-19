@@ -6,6 +6,7 @@ urlpatterns = [
     path('branches/', views.BranchCreateListView.as_view(), name='branch_list_create'),
     path('branches/<int:pk>/', views.branchDetailView.as_view(), name='branch_detail'),
     path('login/', views.login ,name = 'login'),
+    path('token/refresh/', views.token_refresh, name='tenant_token_refresh'),
 
     
 ]

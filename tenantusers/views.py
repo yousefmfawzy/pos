@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from .models import TenantUser
 from . import serializers
 from .permissions import IsManager,TenantModulePermission
-from rest_framework_simplejwt.tokens import RefreshToken
+# from rest_framework_simplejwt.tokens import RefreshToken
 from . models import TenantUser, tenRefreshTokenStore
 from rest_framework.response import Response
 from rest_framework import status, generics,permissions
@@ -19,6 +19,11 @@ from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from django.utils import timezone
 from datetime import timedelta
+
+from rest_framework.permissions import AllowAny
+from rest_framework_simplejwt.tokens import RefreshToken as JWTRefreshToken
+from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+
 
 
 
@@ -37,7 +42,7 @@ from datetime import timedelta
 # views.py
 
 def get_tokens_for_user(user):
-    refresh = RefreshToken.for_user(user)
+    refresh = JWTRefreshToken.for_user(user)
     return {
         "refresh": str(refresh),
         "access": str(refresh.access_token),
@@ -161,6 +166,62 @@ def login(request):
         }
 
     return Response(body, status=status.HTTP_200_OK)
+
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def token_refresh(request):
+    """
+    Exchange a valid refresh token for a new access token.
+    Request body: {"refresh": "<refresh_token>"}
+    """
+    refresh_token = request.data.get("refresh")
+
+    if not refresh_token:
+        return Response(
+            {"detail": "Refresh token is required", "code": "MISSING_REFRESH"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        token = JWTRefreshToken(refresh_token)
+    except (TokenError, InvalidToken) as e:
+        return Response(
+            {"detail": "Invalid or expired refresh token", "code": "INVALID_REFRESH"},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    # Optional: enforce one-refresh-token policy - verify token exists in store
+    user_id = token.payload.get("user_id")
+    if not tenRefreshTokenStore.objects.filter(user_id=user_id, token=refresh_token).exists():
+        return Response(
+            {"detail": "Refresh token not found or revoked", "code": "TOKEN_REVOKED"},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    # Tenant expiry check (optional but recommended)
+    tenant = getattr(request, "tenant", None)
+    if tenant:
+        st = _tenant_expiry_state(tenant)
+        if st["has_end"] and st["expired"]:
+            tenRefreshTokenStore.objects.filter(user_id=user_id).delete()
+            return Response(
+                {
+                    "detail": "Tenant subscription has expired.",
+                    "code": "TENANT_EXPIRED",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+    # Return new access token
+    return Response(
+        {"access": str(token.access_token)},
+        status=status.HTTP_200_OK,
+    )
+
+
+
 
 #---------------------------------------------------------------------------------------------
 class TenantUsercreatelistView(generics.ListCreateAPIView):
