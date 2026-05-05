@@ -1,170 +1,178 @@
-# POS Backend - Windows Setup Guide
+# POS SaaS Management System
 
-Complete setup instructions for running the POS backend on Windows.
+Backend-focused SaaS POS management system built with Django and Django REST Framework. The backend provides APIs for tenant management, authentication, products, sales, customers, suppliers, invoices, returns, and dashboard workflows consumed by a React dashboard.
 
-## Prerequisites
+This was a team project. My role was **Backend Developer**, focused on Django API development, backend business logic, data workflows, and integration support for the React dashboard.
 
-1. **Python 3.11+** installed
-2. **PostgreSQL** installed and running
-3. **Git** (optional, for cloning)
+## Problem
 
-## Step 1: Database Setup
+Restaurants, cafes, and retail businesses need a central system to manage products, sales, customers, suppliers, users, branches, and POS operations from one dashboard. This project supports those workflows through a multi-tenant backend API that separates tenant data and exposes REST endpoints for management and sales operations.
 
-1. Open PostgreSQL (psql or pgAdmin)
-2. Create a database:
+## Role
+
+- Backend Developer working with a team.
+- Worked on Django REST Framework APIs for POS and management workflows.
+- Supported product, customer, supplier, sales, invoice, purchase, and return data flows.
+- Connected backend APIs with the React dashboard used by the team.
+- Worked on backend logic, serializers, models, permissions, and tenant-aware workflows.
+
+## Tech Stack
+
+- Python 3.11.13
+- Django 5.2.3
+- Django REST Framework
+- PostgreSQL with `psycopg2`
+- `django-tenants` for multi-tenant schemas
+- JWT authentication with `djangorestframework_simplejwt`
+- Custom tenant-aware JWT authentication
+- CORS support with `django-cors-headers`
+- Static file serving with WhiteNoise
+- Daphne ASGI server dependency
+- React dashboard
+- Postman collections for API testing
+- Git / GitHub
+- Docker: TODO: confirm Dockerfile/docker-compose setup
+
+## Backend Features
+
+- Multi-tenant SaaS backend using `django-tenants`, tenant schemas, tenant domains, subdomains, tenant middleware, and schema migration commands.
+- SaaS admin authentication and account management using a custom Django user model and JWT token flow.
+- Tenant user authentication with login, token refresh, custom tenant JWT authentication, roles, branches, and role/module-based permissions.
+- Product management APIs for product details, categories, subcategories, suppliers, stock-related fields, units, barcodes, and product status.
+- Sales and POS workflow APIs for orders, order items, receipts, payment methods, customer returns, supplier returns, vouchers, purchase orders, and invoices.
+- Customer workflow APIs for customer records, customer invoices, invoice items, and returns.
+- Manager workflow APIs for tenant categories, subcategories, and business category references.
+- Tenant management APIs for tenants, domains, clients, currencies, measure units, and subdomain lookup.
+- Django admin support for major backend models.
+- Health check and tenant debug endpoints for backend/runtime visibility.
+- Postman collections included for SaaS admin, manager/users, seller, supplier, and customer API workflows.
+
+## Project Structure
+
+```txt
+pos-backend/
+|-- backend/          # Django project settings, URLs, ASGI/WSGI configuration
+|-- tenants/          # Shared SaaS tenant, domain, currency, client, and unit models/APIs
+|-- custom_auth/      # SaaS admin user model, authentication, and admin APIs
+|-- tenantusers/      # Tenant users, branches, tenant auth, roles, and permissions
+|-- sales/            # Products, suppliers, orders, receipts, invoices, purchases, vouchers, returns
+|-- customer/         # Customer records, customer invoices, invoice items, and returns
+|-- manager/          # Tenant categories, subcategories, and business category references
+|-- app/              # Health check and tenant debug endpoints
+|-- postman/          # Postman API collections and environments
+|-- manage.py         # Django management entry point
+|-- requirements.txt  # Python dependencies
+|-- app.yaml          # App platform configuration
+|-- Procfile          # Process command for web runtime
+|-- start-web.sh      # Startup script for setup, migrations, static files, and server
+`-- README.md
+```
+
+## Local Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/yousefmfawzy/pos.git
+cd pos/pos-backend
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python -m venv venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create a local `.env.local` file or provide equivalent environment variables:
+
+```env
+ENVIRONMENT=development
+DEBUG=True
+SECRET_KEY=TODO_REPLACE_WITH_LOCAL_SECRET_KEY
+DB_NAME=pos
+DB_USER=postgres
+DB_PASSWORD=TODO_REPLACE_WITH_LOCAL_PASSWORD
+DB_HOST=localhost
+DB_PORT=5432
+BASE_DOMAIN=localhost
+ALLOWED_HOSTS=localhost,127.0.0.1
+```
+
+### 5. Prepare PostgreSQL
+
+Create a local PostgreSQL database matching `DB_NAME`:
 
 ```sql
 CREATE DATABASE pos;
 ```
 
-3. (Optional) Create a user:
-```sql
-CREATE USER pos_user WITH PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE pos TO pos_user;
-```
+### 6. Run project setup and migrations
 
-## Step 2: Environment Configuration
+The project uses `django-tenants`, so tenant-aware migration commands are used.
 
-Create a `.env.local` file in the project root with:
-
-```env
-ENVIRONMENT=development
-DB_NAME=pos
-DB_USER=postgres
-DB_PASSWORD=your_password
-DB_HOST=localhost
-DB_PORT=5432
-SECRET_KEY=django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!
-DEBUG=True
-BASE_DOMAIN=posback.shop
-ALLOWED_HOSTS=localhost,127.0.0.1
-```
-
-**Note:** Replace `your_password` with your PostgreSQL password.
-
-## Step 3: Virtual Environment Setup
-
-```powershell
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-.\venv\Scripts\Activate.ps1
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## Step 4: Project Setup
-
-### Option A: Automated Setup (Recommended)
-
-Run the complete setup command:
-
-```powershell
-python manage.py setup_project
-```
-
-This command will:
-- ✅ Run migrations (shared and tenant)
-- ✅ Create default currencies
-- ✅ Set up public tenant
-- ✅ Create localhost domains
-
-### Option B: Manual Setup
-
-If you prefer manual steps:
-
-```powershell
-# 1. Create migrations for all apps
+```bash
 python manage.py makemigrations_all
-
-# 2. Run shared migrations (creates Currency table in public schema)
 python manage.py migrate_schemas --shared
-
-# 3. Run tenant migrations
 python manage.py migrate_schemas
-
-# 4. Set up public tenant and currencies
 python manage.py setup_project --skip-migrations
 ```
 
-## Step 5: Create Superuser (Optional)
+The repository also includes a project setup command:
 
-```powershell
-python manage.py createsuperuser
-```
-
-## Step 6: Run Development Server
-
-```powershell
-python manage.py runserver
-```
-
-The server will start at: **http://127.0.0.1:8000/**
-
-## Quick Reference Commands
-
-```powershell
-# Activate virtual environment
-.\venv\Scripts\Activate.ps1
-
-# Create migrations
-python manage.py makemigrations_all
-
-# Run migrations
-python manage.py migrate_schemas --shared    # Shared apps
-python manage.py migrate_schemas             # Tenant apps
-
-# Complete setup (migrations + currencies + public tenant)
+```bash
 python manage.py setup_project
-
-# Run server
-python manage.py runserver
-
-# Create superuser
-python manage.py createsuperuser
-
-# Run tests
-python manage.py test
 ```
 
-## Troubleshooting
+### 7. Run the development server
 
-### Database Connection Error
-- Verify PostgreSQL is running: `pg_ctl status` or check Services
-- Check `.env.local` has correct database credentials
-- Test connection: `psql -U postgres -d pos`
+```bash
+python manage.py runserver
+```
 
-### Migration Errors
-- Ensure database exists: `CREATE DATABASE pos;`
-- Check database user has proper permissions
-- Try: `python manage.py migrate_schemas --shared` first
+Default local API URL:
 
-### Currency/Public Tenant Errors
-- Run: `python manage.py setup_project --skip-migrations`
-- This will create currencies and public tenant without running migrations
+```txt
+http://127.0.0.1:8000/
+```
 
-### Port Already in Use
-- Change port: `python manage.py runserver 8001`
-- Or kill the process using port 8000
+## API Testing
 
-## Project Structure
+Postman collections are available in `postman/`:
 
-- `backend/` - Django project settings
-- `tenants/` - Multi-tenant app (shared schema)
-- `app/`, `sales/`, `customer/` - Tenant-specific apps
-- `.env.local` - Local environment variables (create this)
+- `saas admin level.postman_collection.json`
+- `users(manager).postman_collection.json`
+- `seller.postman_collection.json`
+- `supplier.postman_collection.json`
+- `customer.postman_collection.json`
+- `development.postman_environment.json`
+- `production.postman_environment.json`
 
-## Next Steps
-
-1. Access Django admin: http://127.0.0.1:8000/admin
-2. Create tenants via API or admin panel
-3. Check API documentation in `README2.md`
+These collections document and test backend workflows across SaaS admin, tenant users, sales, suppliers, and customers.
 
 ## Notes
 
-- The project uses `django-tenants` for multi-tenancy
-- Migrations must be run with `migrate_schemas` (not regular `migrate`)
-- Shared apps run in `public` schema, tenant apps in separate schemas
-- Default currencies (USD, SAR, EUR, KWD, AED) are created automatically
+- This README focuses on backend work and API proof for a Django Backend Developer profile.
+- The React dashboard exists as an API consumer, but the main focus of this repository is the Django backend.
+- The live dashboard is not shared publicly.
+- Docker support is marked as TODO because no `Dockerfile`, `docker-compose.yml`, or `.dockerignore` was found during repository inspection.
+- Deployment details should be confirmed before being presented publicly.
