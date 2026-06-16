@@ -42,8 +42,6 @@ services:
         value: "False"
       - key: ALLOWED_HOSTS
         value: "posback.shop,*.posback.shop,pos-backend-mujwh.ondigitalocean.app"
-      - key: DATABASE_URL
-        value: "postgresql://doadmin:AVNS_KczwqokwkaSvveYjEq0@db-postgresql-fra1-87684-do-user-26713095-0.m.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
       - key: CORS_ALLOWED_ORIGINS
         value: "https://posback.shop,https://*.posback.shop,https://pos-backend-mujwh.ondigitalocean.app"
       - key: CSRF_TRUSTED_ORIGINS
@@ -56,15 +54,15 @@ services:
         value: backend.settings
       - key: PORT
         value: "8080"
-      - key: SECRET_KEY
-        value: "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!"
       - key: BASE_DOMAIN
         value: "posback.shop"
-      - key: HOSTINGER_API_KEY
-        value: "btGI4JDIOA1eMgF5Cd02XZPDKIWqWomSKLy2xdaM1a5867d1"
       - key: SSL_REDIRECT
         value: "True"
       - key: SECURE_SSL_REDIRECT
         value: "True"
       - key: SECURE_PROXY_SSL_HEADER
         value: "HTTP_X_FORWARDED_PROTO,https"
+
+      # Required secrets are configured in the deployment provider, not in git:
+      # DATABASE_URL or DB_NAME/DB_USER/DB_PASSWORD/DB_HOST/DB_PORT, SECRET_KEY,
+      # and HOSTINGER_API_KEY.

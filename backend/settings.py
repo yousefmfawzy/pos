@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from datetime import timedelta
 import dj_database_url
 from dotenv import load_dotenv
@@ -31,19 +32,37 @@ else:
     ENVIRONMENT = 'development'
     load_dotenv(os.path.join(BASE_DIR, '.env.local'))
 
-# Additional check: if we're in production but DATABASE_URL is not available during build,
-# temporarily fall back to development mode for build operations
-if ENVIRONMENT == 'production' and not os.environ.get('DATABASE_URL'):
-    # This might be during build phase where DATABASE_URL is not yet available
-    # We'll use a minimal database config for build operations
-    ENVIRONMENT = 'build'
+PRODUCTION_DB_ENV_VARS = ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT')
+
+
+def require_env(name):
+    value = os.environ.get(name)
+    if not value:
+        raise ImproperlyConfigured(
+            f"{name} environment variable is required when ENVIRONMENT={ENVIRONMENT}"
+        )
+    return value
+
+
+if ENVIRONMENT == 'production':
+    has_database_url = bool(os.environ.get('DATABASE_URL'))
+    has_db_parts = all(os.environ.get(name) for name in PRODUCTION_DB_ENV_VARS)
+    if not has_database_url and not has_db_parts:
+        raise ImproperlyConfigured(
+            "Production requires DATABASE_URL or DB_NAME, DB_USER, DB_PASSWORD, "
+            "DB_HOST, and DB_PORT."
+        )
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', "django-insecure-x&-+4xjyn+j@#guk&)6^pkv*bfy+7^th3j9lz86+xw2hr2((c!")
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    if ENVIRONMENT == 'production':
+        raise ImproperlyConfigured("SECRET_KEY environment variable is required in production.")
+    SECRET_KEY = 'django-insecure-local-development-only-change-me'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
@@ -236,13 +255,13 @@ elif ENVIRONMENT == 'production':
     DATABASES = {
         'default': {
             'ENGINE': 'django_tenants.postgresql_backend',
-            'NAME':  os.environ.get('DB_NAME','defaultdb'),
-            'USER': os.environ.get('DB_USER', 'doadmin'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'AVNS_KczwqokwkaSvveYjEq0'),  # better: keep password in env var
-            'HOST': os.environ.get('DB_HOST', 'db-postgresql-fra1-87684-do-user-26713095-0.m.db.ondigitalocean.com'),
-            'PORT': os.environ.get('DB_PORT', '25060') ,
+            'NAME': require_env('DB_NAME'),
+            'USER': require_env('DB_USER'),
+            'PASSWORD': require_env('DB_PASSWORD'),
+            'HOST': require_env('DB_HOST'),
+            'PORT': require_env('DB_PORT'),
             'OPTIONS': {
-                'sslmode': 'require',
+                'sslmode': os.environ.get('DB_SSLMODE', 'require'),
             },
             'CONN_MAX_AGE': 0, 
         }
