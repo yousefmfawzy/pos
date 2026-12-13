@@ -23,6 +23,7 @@ from datetime import timedelta
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken as JWTRefreshToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from .tokens import tenant_refresh_token, token_matches_current_schema
 
 
 
@@ -42,7 +43,7 @@ from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 # views.py
 
 def get_tokens_for_user(user):
-    refresh = JWTRefreshToken.for_user(user)
+    refresh = tenant_refresh_token(user)
     return {
         "refresh": str(refresh),
         "access": str(refresh.access_token),
@@ -189,6 +190,12 @@ def token_refresh(request):
     except (TokenError, InvalidToken) as e:
         return Response(
             {"detail": "Invalid or expired refresh token", "code": "INVALID_REFRESH"},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    if not token_matches_current_schema(token):
+        return Response(
+            {"detail": "Refresh token was not issued for this tenant", "code": "WRONG_TENANT"},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 

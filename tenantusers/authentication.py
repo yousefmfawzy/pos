@@ -1,6 +1,7 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 from .models import TenantUser
+from .tokens import token_matches_current_schema
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -17,6 +18,11 @@ class TenantJWTAuthentication(JWTAuthentication):
             user_id = validated_token[self.user_id_claim]
         except KeyError:
             raise InvalidToken("Token contained no recognizable user identification")
+
+        # A tenant token is only valid in the schema it was issued in. SaaS tokens carry no
+        # tenant claim and are rejected here too.
+        if not token_matches_current_schema(validated_token):
+            raise InvalidToken("Token was not issued for this tenant")
 
         try:
             return TenantUser.objects.get(**{self.user_id_field: user_id})

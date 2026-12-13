@@ -115,7 +115,7 @@ INSTALLED_APPS = list(SHARED_APPS + TENANT_APPS)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "custom_auth.authentication.SaasJWTAuthentication",
     )
 }
 

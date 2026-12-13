@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from sales.models import CustomerReturn, Order, OrderItem, Product
 from tenantusers.models import TenantUser
+from tenantusers.tokens import tenant_refresh_token
 
 
 class TenantAPITestCase(TenantTestCase):
@@ -45,9 +46,13 @@ class TenantAPITestCase(TenantTestCase):
             username=username, email=f"{username}@example.com", role=role
         )
 
-    def auth_header(self, user):
-        token = RefreshToken.for_user(user).access_token
-        return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+    def auth_header(self, user, schema_name=None):
+        refresh = tenant_refresh_token(user, schema_name or self.tenant.schema_name)
+        return {"HTTP_AUTHORIZATION": f"Bearer {refresh.access_token}"}
+
+    def unbound_auth_header(self, user):
+        """A token without a tenant claim, like the ones issued before tenant binding."""
+        return {"HTTP_AUTHORIZATION": f"Bearer {RefreshToken.for_user(user).access_token}"}
 
     def post_json(self, path, payload, **extra):
         return self.client.post(
