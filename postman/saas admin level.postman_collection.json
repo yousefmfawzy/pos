@@ -46,7 +46,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"admin@admin.com\",\r\n    \"password\": \"123\"\r\n}",
+              "raw": "{\r\n    \"email\": \"user1@example.com\",\r\n    \"password\": \"{{saas_password}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -75,7 +75,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"refresh_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc1ODgwOTk5MiwiaWF0IjoxNzU4NzIzNTkyLCJqdGkiOiI5ODg3NDMxZWY5YmM0YjIwODY2YWM4NGYwM2Q0MjY1MSIsInVzZXJfaWQiOiIxIn0._9GB95qRbBeeme2X-Q06KAzqM9n3xt-_zbLWr1ASFmk\"\r\n}",
+              "raw": "{\r\n    \"refresh_token\": \"{{saas_refresh_token}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -103,7 +103,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"refresh\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc1NDczMDUxMSwiaWF0IjoxNzU0NjQ0MTExLCJqdGkiOiI0OGJhY2JlNmI4NzE0ZWJiOTUzMTg0Y2JjZGI5ZjllNiIsInVzZXJfaWQiOiIyIn0.daznHp724z-M9yYJNVFOmzSv1dPCjEY9NtAdeetmiyI\"\r\n}\r\n",
+              "raw": "{\r\n    \"refresh\":\"{{saas_refresh_token}}\"\r\n}\r\n",
               "options": {
                 "raw": {
                   "language": "json"
@@ -299,7 +299,7 @@
               {
                 "key": "Authorization",
                 "value": "Bearer ",
-                "description": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzUzNjI2NDkwLCJpYXQiOjE3NTM2MTkyOTB9.puTFGuq7OUT3ceJM-19nX-bUj9BVCEFiHYAxh3N4Zc8",
+                "description": "",
                 "type": "text",
                 "disabled": true
               }
@@ -473,7 +473,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \r\n    \"arabic_name\":\"osos\",\r\n    \"english_name\":\"osos\",\r\n    \"email\":\"osos@test2.com\",\r\n    \"phone\":123897987,\r\n    \"schema\":\"ymy\"\r\n}",
+              "raw": "{\r\n    \r\n    \"arabic_name\":\"Sample User 1\",\r\n    \"english_name\":\"Sample User 1\",\r\n    \"email\":\"user2@example.com\",\r\n    \"phone\":\"012345678\",\r\n    \"schema\":\"ymy\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -545,7 +545,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"tenant\":22,\r\n    \"arabic_name\":\"يوسف\",\r\n    \"english_name\":\"youssef\",\r\n    \"email\":\"yousef2@test2.com\",\r\n    \"phone\":123456\r\n}"
+              "raw": "{\r\n    \"tenant\":22,\r\n    \"arabic_name\":\"Sample User 2\",\r\n    \"english_name\":\"Sample User 2\",\r\n    \"email\":\"user3@example.com\",\r\n    \"phone\":\"012345\"\r\n}"
             },
             "url": {
               "raw": "{{saas_base_url}}ten/clients/1/?tenant=1",
@@ -580,7 +580,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "    {\r\n\r\n        \"tenant\": 2,\r\n        \"arabic_name\": \"يوسف\",\r\n        \"english_name\": \"yousseff\",\r\n        \"email\": \"yaraharby22@gmail.com\",\r\n        \"phone\": \"1221781423\"\r\n    }"
+              "raw": "    {\r\n\r\n        \"tenant\": 2,\r\n        \"arabic_name\": \"Sample User 2\",\r\n        \"english_name\": \"Sample User 3\",\r\n        \"email\": \"user4@example.com\",\r\n        \"phone\": \"0123456789\"\r\n    }"
             },
             "url": {
               "raw": "{{saas_base_url}}ten/deleteclients/9/?tenant=1",
@@ -615,7 +615,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "    {\r\n        \"tenant\":1,\r\n        \"email\": \"yousseff22@gmail.com\"\r\n\r\n    }",
+              "raw": "    {\r\n        \"tenant\":1,\r\n        \"email\": \"user5@example.com\"\r\n\r\n    }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -654,7 +654,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n      \r\n    \"email\":\"toka@saas.com\",\r\n    \"username\":\"toka\",\r\n    \"password\" :\"123456\",\r\n    \"password2\" :\"123456\"\r\n\r\n}",
+              "raw": "{\r\n      \r\n    \"email\":\"user6@example.com\",\r\n    \"username\":\"sampleuser1\",\r\n    \"password\" :\"{{saas_password}}\",\r\n    \"password2\" :\"{{saas_password}}\"\r\n\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -710,7 +710,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"username\" : \"demo\"\r\n}",
+              "raw": "{\r\n    \"username\" : \"sampleuser2\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -743,7 +743,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n      \r\n    \"email\":\"yaraharby@9gmail.com\",\r\n    \"username\":\"yara2\",\r\n    \"password\" :\"123\"\r\n\r\n}"
+              "raw": "{\r\n      \r\n    \"email\":\"user7@example.com\",\r\n    \"username\":\"sampleuser3\",\r\n    \"password\" :\"{{saas_password}}\"\r\n\r\n}"
             },
             "url": {
               "raw": "{{saas_base_url}}/api/saas/getuser/1/",
@@ -792,7 +792,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "\r\n{\r\n  \"username\": \"off2\",\r\n  \"email\": \"off2@mail.com\"\r\n}\r\n",
+              "raw": "\r\n{\r\n  \"username\": \"sampleuser4\",\r\n  \"email\": \"user8@example.com\"\r\n}\r\n",
               "options": {
                 "raw": {
                   "language": "json"
@@ -992,7 +992,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"schema\":\"test\",\r\n    \"username\":\"anager\",\r\n    \"email\":\"manager@test.com\", \r\n    \"password\":\"123456\",\r\n    \"role\":\"Manager\"\r\n}",
+              "raw": "{\r\n    \"schema\":\"test\",\r\n    \"username\":\"sampleuser5\",\r\n    \"email\":\"user9@example.com\", \r\n    \"password\":\"{{tenant_password}}\",\r\n    \"role\":\"Manager\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1021,7 +1021,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"username\": \"yara2\",\r\n  \"email\": \"yara2@gmail.com\"\r\n}\r\n",
+              "raw": "{\r\n  \"username\": \"sampleuser3\",\r\n  \"email\": \"user10@example.com\"\r\n}\r\n",
               "options": {
                 "raw": {
                   "language": "json"

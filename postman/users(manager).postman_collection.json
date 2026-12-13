@@ -341,7 +341,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"email\":\"manager@ymy.com\", \r\n    \"password\":\"123456\"\r\n\r\n    // saller@ymy.com  -- seller\r\n    // manager@ymy.com  -- manager\r\n}",
+          "raw": "{\r\n    \"email\":\"user11@example.com\", \r\n    \"password\":\"{{tenant_password}}\"\r\n\r\n    // user12@example.com  -- seller\r\n    // user11@example.com  -- manager\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -369,7 +369,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"username\":\"seller name\",\r\n    \"email\":\"saller@ymy.com\", \r\n    \"password\":\"123456\",\r\n    \"role\":\"Seller\"\r\n}",
+          "raw": "{\r\n    \"username\":\"sampleuser6\",\r\n    \"email\":\"user12@example.com\", \r\n    \"password\":\"{{tenant_password}}\",\r\n    \"role\":\"Seller\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -421,7 +421,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \r\n        \"email\": \"poot@gmail.com\",\r\n        \"username\": \"poot\",\r\n        \"password\":\"123456\",\r\n        \"role\": \"Delivery\"\r\n\r\n}",
+          "raw": "{\r\n  \r\n        \"email\": \"user13@example.com\",\r\n        \"username\": \"sampleuser7\",\r\n        \"password\":\"{{tenant_password}}\",\r\n        \"role\": \"Delivery\"\r\n\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -477,7 +477,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"name\":\"فرع دبي\",\r\n    \"contact_email\":\"yara@devall.org\",\r\n    \"contact_phone\":1221781423\r\n}",
+          "raw": "{\r\n    \"name\":\"فرع دبي\",\r\n    \"contact_email\":\"user14@example.com\",\r\n    \"contact_phone\":\"0123456789\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -507,7 +507,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"name\":\"فرع الدقي\",\r\n    \"contact_email\":\"yara@devall.org\",\r\n    \"contact_phone\":1221781423\r\n}"
+          "raw": "{\r\n    \"name\":\"فرع الدقي\",\r\n    \"contact_email\":\"user14@example.com\",\r\n    \"contact_phone\":\"0123456789\"\r\n}"
         },
         "url": {
           "raw": "{{tenant_base_url}}tenuser/branches/",

@@ -7,7 +7,6 @@ from tenantusers.permissions import IsSeller,IsSellerOrManager,TenantModulePermi
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
 from rest_framework import status, generics,permissions
-from django.contrib.auth import authenticate
 from rest_framework.decorators import api_view ,permission_classes
 from django.contrib.auth.hashers import check_password
 from tenantusers.authentication import TenantJWTAuthentication
@@ -15,9 +14,10 @@ from tenants.models import Tenant
 from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
-from .models import OrderItem, Product, SupplierReturn, Order, PaymentMethod
+from .models import OrderItem, Product, SupplierReturn, CustomerReturn, Order, PaymentMethod
 from .serializers import SupplierReturnSerializer
 from django.db import IntegrityError
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
 
@@ -65,7 +65,16 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
                 product = Product.objects.filter(barcode=int(lookup_value)).first()
         else:
             # Try name if not numeric
-            product = Product.objects.filter(name__iexact=lookup_value).first()
+            matches = list(
+                Product.objects.filter(
+                    Q(english_name__iexact=lookup_value) | Q(arabic_name__iexact=lookup_value)
+                )[:2]
+            )
+            if len(matches) > 1:
+                raise ValidationError(
+                    {"detail": "More than one product has this name. Use the product ID."}
+                )
+            product = matches[0] if matches else None
 
         if not product:
             raise generics.Http404("Product not found")
@@ -84,7 +93,6 @@ class orderCreateListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -109,7 +117,6 @@ class Receiptcraetelistview(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -133,7 +140,6 @@ class suppliercraetelistview(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated,IsSellerOrManager]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(),IsSellerOrManager()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -159,7 +165,6 @@ class PurchaseOrderListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -183,7 +188,6 @@ class InvoiceListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSellerOrManager()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -207,7 +211,6 @@ class ReturnCreateListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSellerOrManager()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -232,7 +235,6 @@ class VoucherCreateListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), IsSellerOrManager()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -253,6 +255,8 @@ class VoucherDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 #-----------------------------------(supplier return)--------------------------------
 class SupplierReturnMultipleView(APIView):
+    authentication_classes = [TenantJWTAuthentication]
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
 
     def post(self, request):
         returns_data = request.data.get("returns", [])
@@ -331,6 +335,8 @@ class supplierreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 #=================================================================================
 class costReturnMultipleProductsView(APIView):
+    authentication_classes = [TenantJWTAuthentication]
+    permission_classes = [IsAuthenticated, IsSellerOrManager]
 
     def post(self, request):
         returns_data = request.data.get("returns", [])
@@ -373,7 +379,7 @@ class costReturnMultipleProductsView(APIView):
                     continue
 
                 # Create return record
-                customer_return = serializer.save()  # creates SupplierReturn instance
+                customer_return = serializer.save()  # creates a CustomerReturn
 
                 # Update order item quantity
                 order_item.quantity -= quantity
@@ -382,8 +388,8 @@ class costReturnMultipleProductsView(APIView):
                 else:
                     order_item.save()
 
-                # Update product stock
-                product.min_stock += quantity
+                # Returned items go back into stock
+                product.current_stock += quantity
                 product.save()
 
                 results.append({
@@ -403,7 +409,7 @@ class costReturnMultipleProductsView(APIView):
 
 class customerreturnlist(generics.ListAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = SupplierReturn.objects.all()
+    queryset = CustomerReturn.objects.all()
     serializer_class = serializers.CustomerReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def get_permissions(self):
@@ -413,7 +419,7 @@ class customerreturnlist(generics.ListAPIView):
     
 class customerreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = SupplierReturn.objects.all()
+    queryset = CustomerReturn.objects.all()
     serializer_class = serializers.CustomerReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def get_permissions(self):

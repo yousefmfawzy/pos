@@ -51,7 +51,7 @@ When creating a tenant with `arabic_name: "شركة المحاسب"`:
 
 ### 1. Create a Tenant via API
 ```bash
-POST /api/tenants/
+POST /ten/tenants/
 {
   "arabic_name": "شركة التجربة",
   "Commercial_Record": 123456789,

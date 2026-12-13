@@ -259,7 +259,8 @@ class TenantUsercreatelistView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             return [IsAuthenticated(),TenantModulePermission()]
-        return super().get_permissions()
+        # Creating a user uses the tenant's user quota: Managers only.
+        return [IsAuthenticated(), IsManager()]
 #-------------------------------------(update , delete users)-------------------------------------------------------------------
     
 class TenantUserDetailView(generics.RetrieveUpdateDestroyAPIView):

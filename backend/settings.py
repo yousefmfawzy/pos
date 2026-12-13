@@ -140,7 +140,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "backend.urls_ten"
 PUBLIC_SCHEMA_URLCONF = "backend.urls"
-SHOW_PUPLIC_IF_NO_TENANT_FOUND = True
+SHOW_PUBLIC_IF_NO_TENANT_FOUND = True
 
 
 # CORS configuration based on environment
@@ -273,7 +273,7 @@ else:
             'ENGINE': 'django_tenants.postgresql_backend',
             'NAME': os.environ.get('DB_NAME', 'pos'),
             'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', '123'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
         }

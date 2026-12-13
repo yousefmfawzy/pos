@@ -14,7 +14,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"customer_name\" :\"yara\",\r\n    \"customer_email\":\"yara11@gmail.com\" ,\r\n    \"customer_phone\":\"221781423\",\r\n    \"customer_address\":\"3rer\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
+          "raw": "{\r\n    \"customer_name\" :\"Sample User 4\",\r\n    \"customer_email\":\"user15@example.com\" ,\r\n    \"customer_phone\":\"012345678\",\r\n    \"customer_address\":\"Sample address\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -78,7 +78,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n\r\n    \"customer_address\":\"imbaba\"\r\n\r\n}",
+          "raw": "{\r\n\r\n    \"customer_address\":\"Sample address\"\r\n\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -106,7 +106,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"customer_name\": \"Ali Hassan\",\r\n  \"customer_phone\": 201234567890,\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 1,\r\n      \"quantity\": 2\r\n    }\r\n  ]\r\n}",
+          "raw": "{\r\n  \"customer_name\": \"Sample User 7\",\r\n  \"customer_phone\": \"012345678901\",\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 1,\r\n      \"quantity\": 2\r\n    }\r\n  ]\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -136,7 +136,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"customer_name\": \"Ali Hassan\",\r\n  \"customer_phone\": 201234567890,\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 15,\r\n      \"quantity\": 2\r\n    },\r\n    {\r\n      \"product_id\": 12,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}"
+          "raw": "{\r\n  \"customer_name\": \"Sample User 7\",\r\n  \"customer_phone\": \"012345678901\",\r\n  \"notes\": \"Customer requested fast delivery\",\r\n  \"items\": [\r\n    {\r\n      \"product_id\": 15,\r\n      \"quantity\": 2\r\n    },\r\n    {\r\n      \"product_id\": 12,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}"
         },
         "url": {
           "raw": "{{tenant_base_url}}customer/invoices/",
@@ -158,7 +158,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n\r\n        \"customer_name\": \"Ali\"\r\n \r\n            }",
+          "raw": "{\r\n\r\n        \"customer_name\": \"Sample User 9\"\r\n \r\n            }",
           "options": {
             "raw": {
               "language": "json"

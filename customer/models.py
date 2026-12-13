@@ -54,7 +54,7 @@ class InvoiceItem(models.Model):
     quantity = models.PositiveIntegerField(default=1)
 
     def __str__(self):
-        return f"{self.product.name} x {self.quantity}"
+        return f"{self.product.english_name} x {self.quantity}"
     
     
 class Returns_of_customer (models.Model):

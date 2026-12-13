@@ -1,178 +1,147 @@
-# POS SaaS Management System
+# Multi-tenant POS backend
 
-Backend-focused SaaS POS management system built with Django and Django REST Framework. The backend provides APIs for tenant management, authentication, products, sales, customers, suppliers, invoices, returns, and dashboard workflows consumed by a React dashboard.
+Django REST Framework backend for a multi-tenant point-of-sale SaaS. Each client business is a
+tenant with its own PostgreSQL schema; a SaaS admin layer in the shared schema creates and manages
+tenants. This repository is the public version of a system a client uses commercially. Secrets and
+deployment-specific values are not part of it.
 
-This was a team project. My role was **Backend Developer**, focused on Django API development, backend business logic, data workflows, and integration support for the React dashboard.
+## My role
 
-## Problem
+Team project. I worked as a backend developer; my part was the product, sales, purchasing and
+returns REST APIs (the `sales/` app). The rest of the codebase was built together with the team.
 
-Restaurants, cafes, and retail businesses need a central system to manage products, sales, customers, suppliers, users, branches, and POS operations from one dashboard. This project supports those workflows through a multi-tenant backend API that separates tenant data and exposes REST endpoints for management and sales operations.
+## What it does
 
-## Role
+**SaaS admin (shared `public` schema)**
+- SaaS admin users (`custom_auth.SaasUser`, the `AUTH_USER_MODEL`) with JWT login and logout
+- Tenants, tenant domains, currencies, measure units, business categories and client records
+- Creating a tenant creates its schema and domain records, and can create a DNS CNAME record
+  through the configured Hostinger integration (see [SUBDOMAIN_SETUP.md](SUBDOMAIN_SETUP.md)).
+  Confirm DNS separately before sending traffic to a new tenant.
 
-- Backend Developer working with a team.
-- Worked on Django REST Framework APIs for POS and management workflows.
-- Supported product, customer, supplier, sales, invoice, purchase, and return data flows.
-- Connected backend APIs with the React dashboard used by the team.
-- Worked on backend logic, serializers, models, permissions, and tenant-aware workflows.
+**Tenant APIs (one schema per tenant)**
+- Tenant users with roles `Manager`, `Seller`, `kitchen`, `Delivery`, and branches
+- Products (categories, subcategories, units, barcodes, stock levels, suppliers)
+- Sales orders with stock checks, receipts, payment methods, vouchers
+- Purchasing: suppliers, purchase orders, supplier invoices
+- Returns: supplier returns and customer returns with stock and order quantity updates
+- Customers, customer invoices and returns; manager-defined categories
 
-## Tech Stack
+A separate React admin dashboard (not in this repository) uses the SaaS admin and tenant
+management endpoints.
 
-- Python 3.11.13
-- Django 5.2.3
-- Django REST Framework
-- PostgreSQL with `psycopg2`
-- `django-tenants` for multi-tenant schemas
-- JWT authentication with `djangorestframework_simplejwt`
-- Custom tenant-aware JWT authentication
-- CORS support with `django-cors-headers`
-- Static file serving with WhiteNoise
-- Daphne ASGI server dependency
-- React dashboard
-- Postman collections for API testing
-- Git / GitHub
-- Docker: TODO: confirm Dockerfile/docker-compose setup
+## Stack
 
-## Backend Features
+- Python 3.11 (`.python-version`), Django 5.2, Django REST Framework 3.15
+- PostgreSQL via `psycopg2`, `django-tenants` 3.8 for schema-per-tenant isolation
+- `djangorestframework-simplejwt` 5.5 for JWT authentication
+- `django-cors-headers`, WhiteNoise, `python-dotenv`, `dj-database-url`
+- Exact versions are pinned in `requirements.txt`
 
-- Multi-tenant SaaS backend using `django-tenants`, tenant schemas, tenant domains, subdomains, tenant middleware, and schema migration commands.
-- SaaS admin authentication and account management using a custom Django user model and JWT token flow.
-- Tenant user authentication with login, token refresh, custom tenant JWT authentication, roles, branches, and role/module-based permissions.
-- Product management APIs for product details, categories, subcategories, suppliers, stock-related fields, units, barcodes, and product status.
-- Sales and POS workflow APIs for orders, order items, receipts, payment methods, customer returns, supplier returns, vouchers, purchase orders, and invoices.
-- Customer workflow APIs for customer records, customer invoices, invoice items, and returns.
-- Manager workflow APIs for tenant categories, subcategories, and business category references.
-- Tenant management APIs for tenants, domains, clients, currencies, measure units, and subdomain lookup.
-- Django admin support for major backend models.
-- Health check and tenant debug endpoints for backend/runtime visibility.
-- Postman collections included for SaaS admin, manager/users, seller, supplier, and customer API workflows.
+## How tenancy works
 
-## Project Structure
+- `SHARED_APPS` (public schema): `django_tenants`, Django contrib apps, `corsheaders`,
+  `rest_framework`, `rest_framework_simplejwt`, `tenants`, `custom_auth`.
+- `TENANT_APPS` (every tenant schema): `app`, `sales`, `kitchen`, `tenantusers`, `customer`,
+  `delivery`, `manager`. `kitchen` and `delivery` have no models yet; their roles already exist.
+- `TENANT_MODEL = tenants.Tenant`, `TENANT_DOMAIN_MODEL = tenants.Domain`.
+- `tenants.middleware.DebugTenantMiddleware` (a subclass of django-tenants' `TenantMainMiddleware`)
+  reads the `Host` header, finds the matching `Domain`, switches the connection to that tenant's
+  schema and routes with `backend/urls_ten.py`. Unknown hosts fall back to the public schema and
+  `backend/urls.py`.
+- Tenant users log in at `/tenuser/login/`. Login is refused with 403 when the tenant subscription
+  has ended and returns a warning shortly before it ends. Each tenant user keeps one stored refresh
+  token. Tenant API requests are authenticated by `tenantusers.authentication.TenantJWTAuthentication`,
+  which resolves the user inside the current tenant schema.
+- `TenantModulePermission` lets Managers and Sellers through and allows `kitchen` / `Delivery`
+  users only when that module is enabled in `tenant.modules_enabled`.
 
-```txt
-pos-backend/
-|-- backend/          # Django project settings, URLs, ASGI/WSGI configuration
-|-- tenants/          # Shared SaaS tenant, domain, currency, client, and unit models/APIs
-|-- custom_auth/      # SaaS admin user model, authentication, and admin APIs
-|-- tenantusers/      # Tenant users, branches, tenant auth, roles, and permissions
-|-- sales/            # Products, suppliers, orders, receipts, invoices, purchases, vouchers, returns
-|-- customer/         # Customer records, customer invoices, invoice items, and returns
-|-- manager/          # Tenant categories, subcategories, and business category references
-|-- app/              # Health check and tenant debug endpoints
-|-- postman/          # Postman API collections and environments
-|-- manage.py         # Django management entry point
-|-- requirements.txt  # Python dependencies
-|-- app.yaml          # App platform configuration
-|-- Procfile          # Process command for web runtime
-|-- start-web.sh      # Startup script for setup, migrations, static files, and server
-`-- README.md
-```
+## API overview
 
-## Local Setup
+| Host | Prefix | Purpose |
+|---|---|---|
+| public | `/api/saas/` | SaaS admin login, profile, admin users, managers, tenant users |
+| public | `/ten/` | tenants, domains, currencies, measure units, clients |
+| public | `/token/`, `/token/refresh/` | Simple JWT token views |
+| tenant | `/tenuser/` | tenant login, token refresh, users, branches |
+| tenant | `/seller/` | products, orders, receipts, suppliers, purchase orders (`purchasess/`), supplier invoices, returns, vouchers, payment methods (`currency/`) |
+| tenant | `/customer/` | customers, customer invoices, customer returns |
+| tenant | `/manager/` | categories, subcategories, business categories |
+| both | `/api/health/` | health check |
 
-### 1. Clone the repository
+Postman collections for these flows are in `postman/`. The environment files hold empty token
+values; fill them after logging in.
 
-```bash
-git clone https://github.com/yousefmfawzy/pos.git
-cd pos/pos-backend
-```
+## Run locally
 
-### 2. Create and activate a virtual environment
+Requirements: Python 3.11 and PostgreSQL (django-tenants does not support other databases).
 
-```bash
-python -m venv venv
-```
-
-Windows PowerShell:
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
+1. Create a virtual environment and install the pinned requirements:
 
 ```bash
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+2. Copy `.env.example` to `.env.local` and set `SECRET_KEY` and the `DB_*` values for a local
+   database. Leave `HOSTINGER_API_KEY` and `CLOUDFLARE_API_TOKEN` empty so no DNS records are
+   created. If you want the sample tenant below, also add `ymy.localhost` to `ALLOWED_HOSTS`.
+   `ENVIRONMENT=development` (the default) loads `.env.local`.
 
-Create a local `.env.local` file or provide equivalent environment variables:
-
-```env
-ENVIRONMENT=development
-DEBUG=True
-SECRET_KEY=TODO_REPLACE_WITH_LOCAL_SECRET_KEY
-DB_NAME=pos
-DB_USER=postgres
-DB_PASSWORD=TODO_REPLACE_WITH_LOCAL_PASSWORD
-DB_HOST=localhost
-DB_PORT=5432
-BASE_DOMAIN=localhost
-ALLOWED_HOSTS=localhost,127.0.0.1
-```
-
-### 5. Prepare PostgreSQL
-
-Create a local PostgreSQL database matching `DB_NAME`:
-
-```sql
-CREATE DATABASE pos;
-```
-
-### 6. Run project setup and migrations
-
-The project uses `django-tenants`, so tenant-aware migration commands are used.
+3. Create the database and run the setup command (shared and tenant migrations, default
+   currencies, the public tenant, localhost domains, collectstatic):
 
 ```bash
-python manage.py makemigrations_all
-python manage.py migrate_schemas --shared
-python manage.py migrate_schemas
-python manage.py setup_project --skip-migrations
-```
-
-The repository also includes a project setup command:
-
-```bash
+createdb pos                    # use the name you set in DB_NAME
 python manage.py setup_project
 ```
 
-### 7. Run the development server
+4. Optional sample data: `python setup_tenant.py` creates a tenant `ymy`, a SaaS admin and two
+   tenant users with development-only passwords. Tenant APIs are chosen by the `Host` header, so
+   give the tenant a local domain:
+
+```bash
+python manage.py shell -c "from tenants.models import Tenant, Domain; Domain.objects.get_or_create(domain='ymy.localhost', tenant=Tenant.objects.get(schema_name='ymy'), defaults={'is_primary': False})"
+```
+
+5. Start the server, then in a second terminal call the health endpoint for the public schema and
+   for the sample tenant:
 
 ```bash
 python manage.py runserver
+curl http://127.0.0.1:8000/api/health/
+curl -H "Host: ymy.localhost" http://127.0.0.1:8000/api/health/
 ```
 
-Default local API URL:
+## Tests
 
-```txt
-http://127.0.0.1:8000/
+```bash
+python manage.py test sales tenantusers customer
 ```
 
-## API Testing
+The `sales` and `tenantusers` tests use django-tenants' `TenantTestCase`, so they need PostgreSQL
+and a database user that can create databases. Coverage is limited; see
+[Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md).
 
-Postman collections are available in `postman/`:
+## Deployment
 
-- `saas admin level.postman_collection.json`
-- `users(manager).postman_collection.json`
-- `seller.postman_collection.json`
-- `supplier.postman_collection.json`
-- `customer.postman_collection.json`
-- `development.postman_environment.json`
-- `production.postman_environment.json`
+Deployed on DigitalOcean App Platform with the Python buildpack; there is no Dockerfile. `app.yaml`
+is the app spec:
 
-These collections document and test backend workflows across SaaS admin, tenant users, sales, suppliers, and customers.
+- build: `pip install -r requirements.txt`; run: `bash start-web.sh` on port 8080
+- routes for the backend domain and its wildcard subdomains (one per tenant)
+- `deploy_on_push: false`, so deployments are started manually
+- secrets (`SECRET_KEY`, `DATABASE_URL` or `DB_*`, `HOSTINGER_API_KEY`) are set in App Platform,
+  not in git
 
-## Notes
+`start-web.sh` runs `setup_project --skip-static` and `migrate_schemas` with retries, then
+`collectstatic`, then starts Django with `manage.py runserver 0.0.0.0:$PORT`. The `Procfile` runs the
+same script.
 
-- This README focuses on backend work and API proof for a Django Backend Developer profile.
-- The React dashboard exists as an API consumer, but the main focus of this repository is the Django backend.
-- The live dashboard is not shared publicly.
-- Docker support is marked as TODO because no `Dockerfile`, `docker-compose.yml`, or `.dockerignore` was found during repository inspection.
-- Deployment details should be confirmed before being presented publicly.
+## More
+
+- [SUBDOMAIN_SETUP.md](SUBDOMAIN_SETUP.md): tenant subdomain and DNS automation
+- [Documents/ERD.html](Documents/ERD.html): entity-relationship diagram (snapshot; may lag the
+  latest migrations)
+- [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md): open issues

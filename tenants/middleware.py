@@ -66,11 +66,11 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             else:
                 logger.warning("DebugTenantMiddleware: No tenant found")
                 # If no tenant found and we should show public, set public URL conf
-                if getattr(settings, 'SHOW_PUPLIC_IF_NO_TENANT_FOUND', False):
+                if getattr(settings, 'SHOW_PUBLIC_IF_NO_TENANT_FOUND', False):
                     request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
                     logger.info(f"DebugTenantMiddleware: Set URL conf to public: {settings.PUBLIC_SCHEMA_URLCONF}")
                 else:
-                    logger.warning("DebugTenantMiddleware: No tenant found and SHOW_PUPLIC_IF_NO_TENANT_FOUND is False")
+                    logger.warning("DebugTenantMiddleware: No tenant found and SHOW_PUBLIC_IF_NO_TENANT_FOUND is False")
                     raise Http404("No tenant found")
                 
         except Exception as e:
@@ -81,7 +81,7 @@ class DebugTenantMiddleware(TenantMainMiddleware):
             except Exception:
                 pass
             # Instead of raising 404, fall back to public schema for SaaS endpoints
-            if getattr(settings, 'SHOW_PUPLIC_IF_NO_TENANT_FOUND', False):
+            if getattr(settings, 'SHOW_PUBLIC_IF_NO_TENANT_FOUND', False):
                 request.urlconf = settings.PUBLIC_SCHEMA_URLCONF
                 logger.info(f"DebugTenantMiddleware: Error occurred, falling back to public URL conf: {settings.PUBLIC_SCHEMA_URLCONF}")
                 return  # Don't raise exception, let request proceed

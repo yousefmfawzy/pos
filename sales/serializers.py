@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import serializers
 from .models import (
     Product,
@@ -17,7 +18,6 @@ from .models import (
 )
 from tenants.models import MeasureUnit
 from manager.models import TenantCategory, TenantSubcategory
-from tenants.models import MeasureUnit
 
 
 
@@ -289,6 +289,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ["id", "customer", "seller", "status", "payment_type", "date", "items","total_amount","subtotal","delivery_option","discount"]
         read_only_fields = ["id", "date"]
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
         order = Order.objects.create(**validated_data)
@@ -298,7 +299,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
             if product.current_stock < item["quantity"]:
                 raise serializers.ValidationError(
-                    {"detail": f"Not enough stock for {product.name}"}
+                    {"detail": f"Not enough stock for {product.english_name}"}
                 )
 
             product.current_stock -= item["quantity"]
@@ -308,6 +309,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
         return order
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         items_data = validated_data.pop("items", None)
 
@@ -328,7 +330,7 @@ class OrderSerializer(serializers.ModelSerializer):
                 product = item["product"]
                 if product.current_stock < item["quantity"]:
                     raise serializers.ValidationError(
-                        {"detail": f"Not enough stock for {product.name}"}
+                        {"detail": f"Not enough stock for {product.english_name}"}
                     )
                 product.current_stock -= item["quantity"]
                 product.save()
@@ -463,33 +465,6 @@ class VoucherSerializer(serializers.ModelSerializer):
 
         return data
     
-class SupplierReturnSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = SupplierReturn
-        fields = ['order', 'product', 'quantity', 'reason']
-
-    def validate(self, data):
-        order = data["order"]
-        product = data["product"]
-        quantity = data["quantity"]
-
-        # check if order item exists
-        try:
-            order_item = OrderItem.objects.get(order=order, product=product)
-        except OrderItem.DoesNotExist:
-            raise serializers.ValidationError(
-                {"product": "This product does not belong to the specified order."}
-            )
-
-        # check if return quantity valid
-        if quantity > order_item.quantity:
-            raise serializers.ValidationError(
-                {"quantity": "Return quantity exceeds ordered quantity."}
-            )
-
-        return data
-
 class SupplierReturnSerializer(serializers.ModelSerializer):
     class Meta:
         model = SupplierReturn

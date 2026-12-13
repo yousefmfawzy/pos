@@ -47,7 +47,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"customer_neme\" :\"yara\",\r\n    \"customer_email\":\"yara11@gmail.com\" ,\r\n    \"customer_phone\":\"221781423\",\r\n    \"customer_address\":\"\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"Active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
+              "raw": "{\r\n    \"customer_neme\" :\"Sample User 4\",\r\n    \"customer_email\":\"user15@example.com\" ,\r\n    \"customer_phone\":\"012345678\",\r\n    \"customer_address\":\"\",\r\n    \"connect_way\":\"phone\",\r\n    \"status\" :\"Active\",\r\n    \"VIP\" :true,\r\n    \"notes\" :\"\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"

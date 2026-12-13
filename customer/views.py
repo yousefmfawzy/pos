@@ -35,7 +35,6 @@ class customerCreateListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -61,7 +60,6 @@ class InvoiceCreateListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
         serializer.save()
-        return [IsAuthenticated(), TenantModulePermission()]
 
     def get_permissions(self):
         if self.request.method == 'GET':
