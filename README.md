@@ -24,7 +24,7 @@ returns REST APIs (the `sales/` app). The rest of the codebase was built togethe
 - Products (categories, subcategories, units, barcodes, stock levels, suppliers)
 - Sales orders with stock checks, receipts, payment methods, vouchers
 - Purchasing: suppliers, purchase orders, supplier invoices
-- Returns: supplier returns and customer returns with stock and order quantity updates
+- Returns: supplier and customer return APIs
 - Customers, customer invoices and returns; manager-defined categories
 
 A separate React admin dashboard (not in this repository) uses the SaaS admin and tenant
