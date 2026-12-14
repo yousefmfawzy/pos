@@ -126,8 +126,8 @@ and a database user that can create databases. Coverage is limited; see
 
 ## Deployment
 
-Deployed on DigitalOcean App Platform with the Python buildpack; there is no Dockerfile. `app.yaml`
-is the app spec:
+This repository is a code showcase; it is not deployed anywhere now. It used to run on DigitalOcean
+App Platform with the Python buildpack (there is no Dockerfile), and `app.yaml` is that app spec:
 
 - build: `pip install -r requirements.txt`; run: `bash start-web.sh` on port 8080
 - routes for the backend domain and its wildcard subdomains (one per tenant)
