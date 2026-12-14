@@ -38,4 +38,7 @@ urlpatterns = [
     path('currency/', views.CurrencyListCreateView.as_view(), name='currency-list-create'),
     path('currency/active/', views.CurrencyActiveListView.as_view(), name='currency-active-list'),
     path('currency/<int:pk>/', views.CurrencyDetailView.as_view(), name='currency-detail'),
+
+    # Reports
+    path('reports/summary/', views.SalesSummaryReportView.as_view(), name='sales-summary-report'),
 ]

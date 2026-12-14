@@ -16,7 +16,7 @@ returns REST APIs (the `sales/` app). The rest of the codebase was built togethe
 - SaaS admin users (`custom_auth.SaasUser`, the `AUTH_USER_MODEL`) with JWT login and logout
 - Tenants, tenant domains, currencies, measure units, business categories and client records
 - Creating a tenant creates its schema and domain records, and can create a DNS CNAME record
-  through the configured Hostinger integration (see [SUBDOMAIN_SETUP.md](SUBDOMAIN_SETUP.md)).
+  through the configured Hostinger integration (see [Documents/deployment-history/SUBDOMAIN_SETUP.md](Documents/deployment-history/SUBDOMAIN_SETUP.md)).
   Confirm DNS separately before sending traffic to a new tenant.
 
 **Tenant APIs (one schema per tenant)**
@@ -45,7 +45,7 @@ management endpoints.
 - `TENANT_APPS` (every tenant schema): `app`, `sales`, `kitchen`, `tenantusers`, `customer`,
   `delivery`, `manager`. `kitchen` and `delivery` have no models yet; their roles already exist.
 - `TENANT_MODEL = tenants.Tenant`, `TENANT_DOMAIN_MODEL = tenants.Domain`.
-- `tenants.middleware.DebugTenantMiddleware` (a subclass of django-tenants' `TenantMainMiddleware`)
+- `django_tenants.middleware.main.TenantMainMiddleware`
   reads the `Host` header, finds the matching `Domain`, switches the connection to that tenant's
   schema and routes with `backend/urls_ten.py`. Unknown hosts fall back to the public schema and
   `backend/urls.py`.
@@ -64,7 +64,7 @@ management endpoints.
 | public | `/ten/` | tenants, domains, currencies, measure units, clients |
 | public | `/token/`, `/token/refresh/` | Simple JWT token views |
 | tenant | `/tenuser/` | tenant login, token refresh, users, branches |
-| tenant | `/seller/` | products, orders, receipts, suppliers, purchase orders (`purchasess/`), supplier invoices, returns, vouchers, payment methods (`currency/`) |
+| tenant | `/seller/` | products, orders, receipts, suppliers, purchase orders (`purchasess/`), supplier invoices, returns, vouchers, payment methods (`currency/`), sales summary report (`reports/summary/`) |
 | tenant | `/customer/` | customers, customer invoices, customer returns |
 | tenant | `/manager/` | categories, subcategories, business categories |
 | both | `/api/health/` | health check |
@@ -72,7 +72,25 @@ management endpoints.
 Postman collections for these flows are in `postman/`. The environment files hold empty token
 values; fill them after logging in.
 
-## Run locally
+## Running it
+
+This repository is a code showcase and is not deployed anywhere.
+
+### Docker (recommended)
+
+1. `.env` must exist for `docker compose`: copy `.env.example` to `.env` (leave secrets as
+   placeholders or local values).
+2. Build and start PostgreSQL and the web service:
+
+```bash
+docker compose up --build
+```
+
+`start-web.sh` runs `setup_project --skip-static` and `migrate_schemas` with retries, collects
+static files, and starts Gunicorn (`backend.wsgi:application`). The `Procfile` runs the same
+script.
+
+### Plain virtualenv
 
 Requirements: Python 3.11 and PostgreSQL (django-tenants does not support other databases).
 
@@ -114,34 +132,36 @@ curl http://127.0.0.1:8000/api/health/
 curl -H "Host: ymy.localhost" http://127.0.0.1:8000/api/health/
 ```
 
+The old DigitalOcean App Platform spec ([Documents/deployment-history/app.yaml](Documents/deployment-history/app.yaml))
+and subdomain/DNS notes ([Documents/deployment-history/SUBDOMAIN_SETUP.md](Documents/deployment-history/SUBDOMAIN_SETUP.md))
+are kept in `Documents/deployment-history/` for reference only.
+
+## Security
+
+- **Tenant-bound JWTs**: tenant access and refresh tokens carry a `tenant_schema` claim and are
+  rejected across tenants and on the SaaS admin API.
+- **CORS and hosts**: `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CORS_ALLOWED_ORIGIN_REGEXES`, and
+  `CSRF_TRUSTED_ORIGINS` come from environment variables with no wildcard (`*` or
+  `CORS_ALLOW_ALL_ORIGINS`).
+- **Safe defaults**: `DEBUG` defaults to `False`, and starting without `DEBUG=True` requires
+  `SECRET_KEY` to be set.
+- **Rotated history credentials**: earlier commits in the git history contained credentials that
+  have all been rotated, so none of them is valid.
+
 ## Tests
 
 ```bash
-python manage.py test sales tenantusers customer
+python manage.py test app sales tenantusers customer
 ```
 
 The `sales` and `tenantusers` tests use django-tenants' `TenantTestCase`, so they need PostgreSQL
 and a database user that can create databases. Coverage is limited; see
 [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md).
 
-## Deployment
-
-This repository is a code showcase; it is not deployed anywhere now. It used to run on DigitalOcean
-App Platform with the Python buildpack (there is no Dockerfile), and `app.yaml` is that app spec:
-
-- build: `pip install -r requirements.txt`; run: `bash start-web.sh` on port 8080
-- routes for the backend domain and its wildcard subdomains (one per tenant)
-- `deploy_on_push: false`, so deployments are started manually
-- secrets (`SECRET_KEY`, `DATABASE_URL` or `DB_*`, `HOSTINGER_API_KEY`) are set in App Platform,
-  not in git
-
-`start-web.sh` runs `setup_project --skip-static` and `migrate_schemas` with retries, then
-`collectstatic`, then starts Django with `manage.py runserver 0.0.0.0:$PORT`. The `Procfile` runs the
-same script.
-
 ## More
 
-- [SUBDOMAIN_SETUP.md](SUBDOMAIN_SETUP.md): tenant subdomain and DNS automation
+- [Documents/deployment-history/app.yaml](Documents/deployment-history/app.yaml): historical App Platform spec (reference only)
+- [Documents/deployment-history/SUBDOMAIN_SETUP.md](Documents/deployment-history/SUBDOMAIN_SETUP.md): historical tenant subdomain and DNS automation notes (reference only)
 - [Documents/ERD.html](Documents/ERD.html): entity-relationship diagram (snapshot; may lag the
   latest migrations)
 - [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md): open issues

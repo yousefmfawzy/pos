@@ -85,6 +85,6 @@ python manage.py collectstatic --noinput || true
 PORT=${PORT:-8080}
 echo "🌐 Starting server on port $PORT..."
 
-# Start Django server
-echo "🔧 Starting Django server..."
-exec python manage.py runserver 0.0.0.0:${PORT}
+# Start Gunicorn server
+echo "🔧 Starting Gunicorn server..."
+exec gunicorn backend.wsgi:application --bind "0.0.0.0:${PORT}" --workers "${WEB_CONCURRENCY:-2}" --access-logfile - --error-logfile -

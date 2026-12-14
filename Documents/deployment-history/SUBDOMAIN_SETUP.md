@@ -1,3 +1,5 @@
+> Historical: the App Platform setup used before the project became a code showcase. Not current.
+
 # Dual Domain Subdomain Setup
 
 ## Overview

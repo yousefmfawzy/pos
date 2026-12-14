@@ -16,8 +16,12 @@ from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from .models import OrderItem, Product, SupplierReturn, CustomerReturn, Order, PaymentMethod
 from .serializers import SupplierReturnSerializer
-from django.db import IntegrityError
-from django.db.models import Q
+from datetime import date
+from decimal import Decimal
+import re
+
+from django.db import IntegrityError, transaction
+from django.db.models import Count, F, Q, Sum
 from rest_framework.exceptions import ValidationError
 
 
@@ -269,43 +273,60 @@ class SupplierReturnMultipleView(APIView):
         results = []
 
         for item in returns_data:
-            serializer = SupplierReturnSerializer(data=item)
-            if serializer.is_valid():
-                data = serializer.validated_data
-                order = data['order']
-                product_item = data['product']
-                quantity = data['quantity']
+            serializer = SupplierReturnSerializer(
+                data=item, context={"skip_item_validation": True}
+            )
+            if not serializer.is_valid():
+                results.append({
+                    "status": "failed",
+                    "errors": serializer.errors,
+                })
+                continue
 
-                # Fetch the purchase order item safely
-                purchase_order_item = PurchaseOrderItem.objects.get(
-                    id=product_item.id,
-                    purchase_order=order
-                )
+            data = serializer.validated_data
+            order = data["order"]
+            product_item = data["product"]
+            quantity = data["quantity"]
 
-                # Create the return record
-                supplier_return = serializer.save()
+            with transaction.atomic():
+                try:
+                    purchase_order_item = PurchaseOrderItem.objects.select_for_update().get(
+                        id=product_item.id,
+                        purchase_order=order,
+                    )
+                except PurchaseOrderItem.DoesNotExist:
+                    results.append({
+                        "order_id": order.id,
+                        "product_id": product_item.id,
+                        "status": "failed",
+                        "error": "Product not found in this purchase order.",
+                    })
+                    continue
 
-                # Update order item quantity
+                if quantity > purchase_order_item.quantity:
+                    results.append({
+                        "order_id": order.id,
+                        "product_id": product_item.id,
+                        "status": "failed",
+                        "error": "Return quantity exceeds purchased quantity.",
+                    })
+                    continue
+
+                serializer.save()
+
                 purchase_order_item.quantity -= quantity
                 if purchase_order_item.quantity <= 0:
                     purchase_order_item.delete()
+                    new_order_quantity = 0
                 else:
                     purchase_order_item.save()
-
-                
+                    new_order_quantity = purchase_order_item.quantity
 
                 results.append({
                     "order_id": order.id,
                     "product_id": product_item.id,
                     "status": "success",
-                    "new_order_quantity": purchase_order_item.quantity if purchase_order_item.id else 0,
-                    
-                })
-
-            else:
-                results.append({
-                    "status": "failed",
-                    "errors": serializer.errors
+                    "new_order_quantity": new_order_quantity,
                 })
 
         return Response({"results": results}, status=status.HTTP_200_OK)
@@ -349,60 +370,68 @@ class costReturnMultipleProductsView(APIView):
         results = []
 
         for item in returns_data:
-            serializer = serializers.CustomerReturnSerializer(data=item)
-            if serializer.is_valid():
-                data = serializer.validated_data
-                order = data["order"]
-                product = data["product"]
-                quantity = data["quantity"]
+            serializer = serializers.CustomerReturnSerializer(
+                data=item, context={"skip_item_validation": True}
+            )
+            if not serializer.is_valid():
+                results.append({
+                    "status": "failed",
+                    "errors": serializer.errors,
+                })
+                continue
 
-                # Get the order item
+            data = serializer.validated_data
+            order = data["order"]
+            product = data["product"]
+            quantity = data["quantity"]
+
+            with transaction.atomic():
                 try:
-                    order_item = OrderItem.objects.get(order=order, product=product)
+                    order_item = OrderItem.objects.select_for_update().get(
+                        order=order, product=product
+                    )
                 except OrderItem.DoesNotExist:
                     results.append({
                         "order_id": order.id,
                         "product_id": product.id,
                         "status": "failed",
-                        "error": "Product not found in this order."
+                        "error": "Product not found in this order.",
                     })
                     continue
 
-                # Check that return quantity doesn’t exceed available quantity
                 if quantity > order_item.quantity:
                     results.append({
                         "order_id": order.id,
                         "product_id": product.id,
                         "status": "failed",
-                        "error": "Return quantity exceeds ordered quantity."
+                        "error": "Return quantity exceeds ordered quantity.",
                     })
                     continue
 
-                # Create return record
-                customer_return = serializer.save()  # creates a CustomerReturn
+                product = Product.objects.select_for_update().get(pk=product.pk)
 
-                # Update order item quantity
+                serializer.save()
+
                 order_item.quantity -= quantity
                 if order_item.quantity == 0:
-                    order_item.delete()  # optionally remove fully returned items
+                    order_item.delete()
+                    new_order_quantity = 0
                 else:
                     order_item.save()
+                    new_order_quantity = order_item.quantity
 
-                # Returned items go back into stock
-                product.current_stock += quantity
-                product.save()
+                Product.objects.filter(pk=product.pk).update(
+                    current_stock=F("current_stock") + quantity
+                )
+                product.refresh_from_db()
 
                 results.append({
                     "order_id": order.id,
                     "product_id": product.id,
                     "status": "success",
-                    "new_order_quantity": order_item.quantity if order_item.id else 0,
-                    "new_min_stock": product.min_stock
-                })
-            else:
-                results.append({
-                    "status": "failed",
-                    "errors": serializer.errors
+                    "new_order_quantity": new_order_quantity,
+                    "new_current_stock": product.current_stock,
+                    "new_min_stock": product.min_stock,
                 })
 
         return Response({"results": results}, status=status.HTTP_200_OK)
@@ -493,5 +522,102 @@ class CurrencyActiveListView(generics.ListAPIView):
 
     def get_queryset(self):
         return PaymentMethod.objects.filter(is_active=True).order_by('display_order', 'name')
+
+
+def _parse_iso_date(value, field_name):
+    """Parse an optional YYYY-MM-DD query parameter string into a date."""
+    if value is None or value == "":
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError(f"Invalid {field_name} format. Expected YYYY-MM-DD.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"Invalid {field_name} format. Expected YYYY-MM-DD.") from exc
+
+
+class SalesSummaryReportView(APIView):
+    """Manager-only sales summary, top products, and low-stock report."""
+
+    authentication_classes = [TenantJWTAuthentication]
+    permission_classes = [IsAuthenticated, IsManager]
+
+    def get(self, request):
+        try:
+            date_from = _parse_iso_date(request.query_params.get("date_from"), "date_from")
+            date_to = _parse_iso_date(request.query_params.get("date_to"), "date_to")
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if date_from and date_to and date_from > date_to:
+            return Response(
+                {"error": "date_from cannot be after date_to."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        orders = Order.objects.all()
+        order_items = OrderItem.objects.all()
+        if date_from is not None:
+            orders = orders.filter(date__date__gte=date_from)
+            order_items = order_items.filter(order__date__date__gte=date_from)
+        if date_to is not None:
+            orders = orders.filter(date__date__lte=date_to)
+            order_items = order_items.filter(order__date__date__lte=date_to)
+
+        order_summary = orders.aggregate(
+            orders_count=Count("id"),
+            revenue=Sum("total_amount"),
+        )
+        revenue = order_summary["revenue"]
+        if revenue is None:
+            revenue = Decimal("0.00")
+
+        items_summary = order_items.aggregate(items_sold=Sum("quantity"))
+        items_sold = items_summary["items_sold"] or 0
+
+        top_products_qs = (
+            order_items.values("product_id", "product__english_name")
+            .annotate(quantity=Sum("quantity"))
+            .order_by("-quantity", "product_id")[:5]
+        )
+        top_products = [
+            {
+                "product_id": row["product_id"],
+                "english_name": row["product__english_name"],
+                "quantity": row["quantity"],
+            }
+            for row in top_products_qs
+        ]
+
+        low_stock_qs = (
+            Product.objects.filter(
+                Q(suspended=False) | Q(suspended__isnull=True),
+                current_stock__lte=F("min_stock"),
+            )
+            .order_by("current_stock", "id")
+            .values("id", "english_name", "current_stock", "min_stock")
+        )
+        low_stock = [
+            {
+                "product_id": row["id"],
+                "english_name": row["english_name"],
+                "current_stock": row["current_stock"],
+                "min_stock": row["min_stock"],
+            }
+            for row in low_stock_qs
+        ]
+
+        return Response(
+            {
+                "date_from": date_from.isoformat() if date_from else None,
+                "date_to": date_to.isoformat() if date_to else None,
+                "orders_count": order_summary["orders_count"],
+                "revenue": f"{revenue:.2f}",
+                "items_sold": items_sold,
+                "top_products": top_products,
+                "low_stock": low_stock,
+            },
+            status=status.HTTP_200_OK,
+        )
 
         

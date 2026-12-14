@@ -1,3 +1,4 @@
+# Historical: the App Platform setup used before the project became a code showcase. Not current.
 name: pos-backend
 region: fra
 services:

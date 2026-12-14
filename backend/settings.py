@@ -54,18 +54,26 @@ if ENVIRONMENT == 'production':
         )
 
 
+def env_list(name, default=""):
+    raw = os.environ.get(name, default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY')
-if not SECRET_KEY:
-    if ENVIRONMENT == 'production':
-        raise ImproperlyConfigured("SECRET_KEY environment variable is required in production.")
-    SECRET_KEY = 'django-insecure-local-development-only-change-me'
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-local-development-only"
+    else:
+        raise ImproperlyConfigured(
+            "SECRET_KEY environment variable is required unless DEBUG=True."
+        )
 
 # Base domain for tenant subdomains
 BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'posback.shop')
@@ -77,14 +85,9 @@ CNAME_TARGET_FRONTEND = os.environ.get('CNAME_TARGET_FRONTEND', 'dolphin-app-s2x
 
 # Update ALLOWED_HOSTS to include your domain
 if ENVIRONMENT == 'production':
-    ALLOWED_HOSTS = ['*'
-        # 'detalls-sa.com',
-        # '*.detalls-sa.com',  # Wildcard for subdomains
-        # 'pos-backend-mujwh.ondigitalocean.app',  # Keep original for fallback
-    ]
-    ALLOWED_HOSTS.extend(os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else [])
+    ALLOWED_HOSTS = env_list("ALLOWED_HOSTS") or [BASE_DOMAIN, "." + BASE_DOMAIN]
 else:
-    ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
+    ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,.localhost")
 
 # Application definition
 TENANT_APPS =[
@@ -126,7 +129,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 MIDDLEWARE = [
-    'tenants.middleware.DebugTenantMiddleware',  # Use debug middleware
+    "django_tenants.middleware.main.TenantMainMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -144,6 +147,8 @@ SHOW_PUBLIC_IF_NO_TENANT_FOUND = True
 
 
 # CORS configuration based on environment
+CORS_ALLOW_ALL_ORIGINS = False
+
 if ENVIRONMENT == 'production':
     SECURE_SSL_REDIRECT = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -152,38 +157,19 @@ if ENVIRONMENT == 'production':
     SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    # Allow all origins for any frontend to use your app
-    CORS_ALLOW_ALL_ORIGINS = True
-    # CORS_ALLOWED_ORIGINS = []  # Not needed when ALLOW_ALL_ORIGINS is True
-    # CSRF trusted origins for production
-    CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') 
+    CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
+    CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES")
+    CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 else:
-    CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:8000',
-    'http://127.0.0.1:5173',
-    'https://posback.shop',
-    'https://*.posback.shop',
-    'https://seahorse-app-jeclw.ondigitalocean.app',
-    'https://*.seahorse-app-jeclw.ondigitalocean.app',
-    'https://almohasseb.com',
-    'https://*.almohasseb.com',
-    'https://almohasseb.com',
-]
-    CORS_ALLOW_ALL_ORIGINS = True
-    # CSRF trusted origins for development
-    CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:8000',
-    'http://127.0.0.1:5173',
-    'https://posback.shop',
-    'https://*.posback.shop',
-    'https://seahorse-app-jeclw.ondigitalocean.app',
-    'https://*.seahorse-app-jeclw.ondigitalocean.app',
-    'https://almohasseb.com',
-    'https://*.almohasseb.com',
-    'https://almohasseb.com',
-    ]
+    CORS_ALLOWED_ORIGINS = env_list(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES")
+    CSRF_TRUSTED_ORIGINS = env_list(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000",
+    )
 
 # Additional CORS settings to completely remove restrictions
 CORS_ALLOW_HEADERS = [

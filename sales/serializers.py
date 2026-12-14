@@ -471,6 +471,9 @@ class SupplierReturnSerializer(serializers.ModelSerializer):
         fields = ['order', 'product', 'quantity', 'reason']
 
     def validate(self, data):
+        if self.context.get("skip_item_validation"):
+            return data
+
         order = data['order']  # PurchaseOrder instance
         product_item = data['product']  # PurchaseOrderItem instance
         quantity = data['quantity']
@@ -505,6 +508,9 @@ class CustomerReturnSerializer(serializers.ModelSerializer):
         fields = ['order', 'product', 'quantity', 'reason']
 
     def validate(self, data):
+        if self.context.get("skip_item_validation"):
+            return data
+
         order = data["order"]
         product = data["product"]
         quantity = data["quantity"]
