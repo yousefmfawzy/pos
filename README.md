@@ -15,7 +15,7 @@ returns REST APIs (the `sales/` app). The rest of the codebase was built togethe
 Good places to start reading:
 
 - [sales/serializers.py](sales/serializers.py): orders that lock their products, so parallel sales
-  cannot oversell or lose a stock change
+  cannot oversell ([test with two sales of the last item](sales/test_parallel_sales.py))
 - [tenantusers/authentication.py](tenantusers/authentication.py): JWTs that only work in the tenant
   that issued them
 - [sales/tests.py](sales/tests.py): regression tests for stock, returns, permissions and reports
@@ -164,8 +164,8 @@ are kept in `Documents/deployment-history/` for reference only.
 python manage.py test app sales tenantusers customer
 ```
 
-GitHub Actions runs this suite on PostgreSQL 17 for every push to `main`. The `sales` and
-`tenantusers` tests use django-tenants' `TenantTestCase`, so they need PostgreSQL
+GitHub Actions runs this suite on PostgreSQL 17 for every push to `main`. The `sales`,
+`customer` and `tenantusers` tests create a test tenant, so they need PostgreSQL
 and a database user that can create databases. Coverage is limited; see
 [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md).
 
