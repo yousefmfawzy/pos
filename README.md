@@ -1,5 +1,7 @@
 # Multi-tenant POS backend
 
+[![Tests](https://github.com/yousefmfawzy/pos/actions/workflows/tests.yml/badge.svg)](https://github.com/yousefmfawzy/pos/actions/workflows/tests.yml)
+
 Django REST Framework backend for a multi-tenant point-of-sale SaaS. Each client business is a
 tenant with its own PostgreSQL schema; a SaaS admin layer in the shared schema creates and manages
 tenants. This repository is the public version of a system a client uses commercially. Secrets and
@@ -9,6 +11,14 @@ deployment-specific values are not part of it.
 
 Team project. I worked as a backend developer; my part was the product, sales, purchasing and
 returns REST APIs (the `sales/` app). The rest of the codebase was built together with the team.
+
+Good places to start reading:
+
+- [sales/serializers.py](sales/serializers.py): orders that lock their products, so parallel sales
+  cannot oversell or lose a stock change
+- [tenantusers/authentication.py](tenantusers/authentication.py): JWTs that only work in the tenant
+  that issued them
+- [sales/tests.py](sales/tests.py): regression tests for stock, returns, permissions and reports
 
 ## What it does
 
@@ -154,7 +164,8 @@ are kept in `Documents/deployment-history/` for reference only.
 python manage.py test app sales tenantusers customer
 ```
 
-The `sales` and `tenantusers` tests use django-tenants' `TenantTestCase`, so they need PostgreSQL
+GitHub Actions runs this suite on PostgreSQL 17 for every push to `main`. The `sales` and
+`tenantusers` tests use django-tenants' `TenantTestCase`, so they need PostgreSQL
 and a database user that can create databases. Coverage is limited; see
 [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md).
 
