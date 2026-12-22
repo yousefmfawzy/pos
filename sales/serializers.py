@@ -37,6 +37,10 @@ class SupplierDetailSerializer(serializers.ModelSerializer):
         fields = ['id', 'supplier_name']
 
 
+# Foreign keys that ProductSerializer reads for every product.
+PRODUCT_RELATIONS = ("category", "subcategory", "unit_type", "Supplier")
+
+
 class ProductSerializer(serializers.ModelSerializer):
     category = serializers.SerializerMethodField()
     subcategory = serializers.SerializerMethodField()  
@@ -290,6 +294,20 @@ def lock_products(product_ids):
     return {product.pk: product for product in rows}
 
 
+def pick_return_line(lines, quantity):
+    """Choose the order line a return is taken from, or None if there are no lines.
+
+    A product can be on several lines of one order. Lines already marked as returned come last,
+    then the oldest line that covers the quantity wins. If no line covers it, the largest one is
+    returned so that the caller's quantity check refuses the return.
+    """
+    return min(
+        lines,
+        key=lambda line: (bool(line.is_returned), -min(line.quantity, quantity), line.pk),
+        default=None,
+    )
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
 
@@ -525,9 +543,10 @@ class CustomerReturnSerializer(serializers.ModelSerializer):
         quantity = data["quantity"]
 
         # check if order item exists
-        try:
-            order_item = OrderItem.objects.get(order=order, product=product)
-        except OrderItem.DoesNotExist:
+        order_item = pick_return_line(
+            OrderItem.objects.filter(order=order, product=product), quantity
+        )
+        if order_item is None:
             raise serializers.ValidationError(
                 {"product": "This product does not belong to the specified order."}
             )

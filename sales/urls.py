@@ -8,10 +8,10 @@ urlpatterns = [
     path('orders/',views.orderCreateListView.as_view()),
     path('orders/<int:pk>/',views.orderDetailView.as_view()),
     
-    path('receipts/',views.Receiptcraetelistview.as_view()),
+    path('receipts/',views.ReceiptListCreateView.as_view()),
     path('receipts/<int:pk>/',views.receiptDetailView.as_view()),
     
-    path('suppliers/',views.suppliercraetelistview.as_view()),
+    path('suppliers/',views.SupplierListCreateView.as_view()),
     path('suppliers/<int:pk>/',views.supplierDetailView.as_view()),
     
     path('purchasess/',views.PurchaseOrderListCreateView.as_view()),
@@ -30,7 +30,7 @@ urlpatterns = [
     path('supplierreturns/',views.supplierreturnlist.as_view()),
     path('supplierreturns/<int:pk>/',views.supplierreturnDetailView.as_view()),
     
-    path("costreturns/", views.costReturnMultipleProductsView.as_view(), name="cost-return-multiple-products"),
+    path("costreturns/", views.CustomerReturnMultipleView.as_view(), name="cost-return-multiple-products"),
     path('customerreturns/',views.customerreturnlist.as_view()),
     path('customerreturns/<int:pk>/',views.customerreturnDetailView.as_view()),
    

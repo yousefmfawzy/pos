@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Customer,Invoice,InvoiceItem,Returns_of_customer
-from sales.serializers import ProductSerializer
+from sales.serializers import ProductSerializer, pick_return_line
 from sales.models import Product
 from sales.models import Order, OrderItem
 
@@ -84,9 +84,10 @@ class ReturnSerializer(serializers.ModelSerializer):
         if quantity is None:
             return data
 
-        try:
-            order_item = OrderItem.objects.get(order=order, product=product)
-        except OrderItem.DoesNotExist:
+        order_item = pick_return_line(
+            OrderItem.objects.filter(order=order, product=product), quantity
+        )
+        if order_item is None:
             raise serializers.ValidationError(
                 "No order line found for this order and product."
             )

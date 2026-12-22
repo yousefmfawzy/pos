@@ -1,6 +1,6 @@
 # from django.shortcuts import render
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated 
+from rest_framework.permissions import IsAuthenticated, SAFE_METHODS
 from .models import Customer,InvoiceItem,Invoice,Returns_of_customer
 from . import serializers
 from tenantusers.permissions import IsSeller,TenantModulePermission
@@ -11,6 +11,7 @@ from tenantusers.authentication import TenantJWTAuthentication
 from rest_framework import viewsets
 # from sales.serializers import OrderSerializer,OrderItemSerializer
 from sales.models import Order
+from sales.serializers import PRODUCT_RELATIONS
 from rest_framework.decorators import action
 from decimal import Decimal
 
@@ -53,9 +54,12 @@ class customerDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 
+INVOICE_RELATIONS = [f"items__product__{name}" for name in PRODUCT_RELATIONS]
+
+
 class InvoiceCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = Invoice.objects.all()
+    queryset = Invoice.objects.prefetch_related(*INVOICE_RELATIONS)
     serializer_class = serializers.InvoiceSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
@@ -71,6 +75,13 @@ class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Invoice.objects.all()
     serializer_class = serializers.InvoiceSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.method in SAFE_METHODS:
+            queryset = queryset.prefetch_related(*INVOICE_RELATIONS)
+        return queryset
+
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), TenantModulePermission()]
@@ -80,7 +91,8 @@ class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class ReturnCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = Returns_of_customer.objects.all()
+    # Not select_related: joins can change the row order of a list that has no ORDER BY.
+    queryset = Returns_of_customer.objects.prefetch_related("order_item")
     serializer_class = serializers.ReturnSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
 

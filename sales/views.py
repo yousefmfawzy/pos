@@ -32,7 +32,10 @@ class ProductCreateListView(generics.ListCreateAPIView):
     serializer_class = serializers.ProductSerializer
 
     def get_queryset(self):
-        return Product.objects.filter(suspended=False)
+        # Not select_related: joins can change the row order of a list that has no ORDER BY.
+        return Product.objects.filter(suspended=False).prefetch_related(
+            *serializers.PRODUCT_RELATIONS
+        )
 
     def get_permissions(self):
         if self.request.method in ['GET', 'POST']:
@@ -49,7 +52,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated, TenantModulePermission]
 
     def get_queryset(self):
-        return Product.objects.all()
+        return Product.objects.select_related(*serializers.PRODUCT_RELATIONS)
 
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT"}:
@@ -59,18 +62,19 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_object(self):
 
         lookup_value = self.kwargs.get("lookup")
+        products = self.get_queryset()
 
         # Try numeric lookup
         if lookup_value.isdigit():
             # Try ID first
-            product = Product.objects.filter(id=int(lookup_value)).first()
+            product = products.filter(id=int(lookup_value)).first()
             if not product:
                 # Try barcode if not found by ID
-                product = Product.objects.filter(barcode=int(lookup_value)).first()
+                product = products.filter(barcode=int(lookup_value)).first()
         else:
             # Try name if not numeric
             matches = list(
-                Product.objects.filter(
+                products.filter(
                     Q(english_name__iexact=lookup_value) | Q(arabic_name__iexact=lookup_value)
                 )[:2]
             )
@@ -92,7 +96,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class orderCreateListView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = Order.objects.all()
+    queryset = Order.objects.prefetch_related("items")
     serializer_class = serializers.OrderSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
@@ -114,7 +118,7 @@ class orderDetailView(generics.RetrieveUpdateDestroyAPIView):
             return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
 
-class Receiptcraetelistview(generics.ListCreateAPIView):
+class ReceiptListCreateView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Receipt.objects.all()
     serializer_class = serializers.ReceiptSerializer
@@ -137,7 +141,7 @@ class receiptDetailView(generics.RetrieveUpdateDestroyAPIView):
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
 
-class suppliercraetelistview(generics.ListCreateAPIView):
+class SupplierListCreateView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Supplier.objects.all()
     serializer_class = serializers.SupplierSerializer
@@ -164,7 +168,7 @@ class supplierDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class PurchaseOrderListCreateView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = PurchaseOrder.objects.all()
+    queryset = PurchaseOrder.objects.prefetch_related("items")
     serializer_class = serializers.PurchaseOrderSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
     def perform_create(self, serializer):
@@ -187,7 +191,7 @@ class PurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class InvoiceListCreateView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
-    queryset = Invoice.objects.all()
+    queryset = Invoice.objects.prefetch_related("items")
     serializer_class = serializers.InvoiceSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
     def perform_create(self, serializer):
@@ -351,7 +355,7 @@ class supplierreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
     
 
 #=================================================================================
-class costReturnMultipleProductsView(APIView):
+class CustomerReturnMultipleView(APIView):
     authentication_classes = [TenantJWTAuthentication]
     permission_classes = [IsAuthenticated, IsSellerOrManager]
 
@@ -382,11 +386,13 @@ class costReturnMultipleProductsView(APIView):
             quantity = data["quantity"]
 
             with transaction.atomic():
-                try:
-                    order_item = OrderItem.objects.select_for_update().get(
-                        order=order, product=product
-                    )
-                except OrderItem.DoesNotExist:
+                order_item = serializers.pick_return_line(
+                    OrderItem.objects.select_for_update()
+                    .filter(order=order, product=product)
+                    .order_by("pk"),
+                    quantity,
+                )
+                if order_item is None:
                     results.append({
                         "order_id": order.id,
                         "product_id": product.id,

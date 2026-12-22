@@ -224,6 +224,57 @@ class SalesRegressionTests(TenantAPITestCase):
         self.assertEqual(self.product.current_stock, 2)
         self.assertEqual(self.product.min_stock, 0)
 
+    def test_customer_return_of_a_product_on_two_lines_uses_one_line(self):
+        order = self.make_order(quantity=2)
+        OrderItem.objects.create(order=order, product=self.product, quantity=3)
+
+        def return_items(quantity):
+            response = self.post_json(
+                "/seller/costreturns/",
+                {
+                    "returns": [
+                        {"order": order.id, "product": self.product.id, "quantity": quantity}
+                    ]
+                },
+                **self.auth_header(self.manager),
+            )
+            self.assertEqual(response.status_code, 200)
+            return response.json()["results"][0]
+
+        def lines_left():
+            return [item.quantity for item in order.items.order_by("pk")]
+
+        refused = return_items(4)
+        self.assertEqual(refused["error"], "Return quantity exceeds ordered quantity.")
+        self.assertEqual(lines_left(), [2, 3])
+        self.assertEqual(return_items(1)["new_order_quantity"], 1)
+        self.assertEqual(lines_left(), [1, 3])
+        self.assertEqual(return_items(3)["new_order_quantity"], 0)
+        self.assertEqual(lines_left(), [1])
+        self.assertStock(5)
+
+    def test_customer_return_edit_accepts_a_product_on_two_lines(self):
+        order = self.make_order(quantity=2)
+        OrderItem.objects.create(order=order, product=self.product, quantity=3)
+        customer_return = CustomerReturn.objects.create(
+            order=order, product=self.product, quantity=1, reason="damaged"
+        )
+
+        def edit(quantity):
+            return self.client.put(
+                f"/seller/customerreturns/{customer_return.id}/",
+                data=json.dumps(
+                    {"order": order.id, "product": self.product.id, "quantity": quantity}
+                ),
+                content_type="application/json",
+                **self.auth_header(self.manager),
+            )
+
+        self.assertEqual(edit(4).status_code, 400)
+        self.assertEqual(edit(3).status_code, 200)
+        customer_return.refresh_from_db()
+        self.assertEqual(customer_return.quantity, 3)
+
     def test_bulk_return_endpoints_require_authentication(self):
         for path in ("/seller/costreturns/", "/seller/supreturns/"):
             with self.subTest(path=path):
