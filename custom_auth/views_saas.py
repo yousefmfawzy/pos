@@ -197,8 +197,6 @@ def update_profile(request):
             request.user, context={"request": request}).data
         y = existing_data.values()
         y = list(y)
-        print(type(y))
-        print(y)
 
         serializer = serializers.SaasSerializer(
             request.user, data=request.data, context={"request": request})
@@ -208,8 +206,6 @@ def update_profile(request):
             keys = serializer.data.keys()
             keys = list(keys)
             x = list(x)
-            print(type(x))
-            print(x)
             ls = []
             for i in range(5):
                 if y[i] == x[i]:
