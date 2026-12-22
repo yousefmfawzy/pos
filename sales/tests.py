@@ -8,6 +8,7 @@ from django.test import override_settings
 from django.utils import timezone
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
+from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from sales.models import (
@@ -19,6 +20,7 @@ from sales.models import (
     PurchaseOrderItem,
     SupplierReturn,
 )
+from sales.serializers import OrderSerializer
 from tenantusers.models import TenantUser
 from tenantusers.tokens import tenant_refresh_token
 
@@ -103,6 +105,67 @@ class SalesRegressionTests(TenantAPITestCase):
         self.assertEqual(self.product.current_stock, 1)
         self.assertFalse(Order.objects.exists())
         self.assertFalse(OrderItem.objects.exists())
+
+    def set_stock(self, quantity):
+        Product.objects.filter(pk=self.product.pk).update(current_stock=quantity)
+
+    def order_payload(self, *quantities):
+        return {
+            "seller": self.manager.id,
+            "status": "pending",
+            "items": [{"product_id": self.product.id, "quantity": q} for q in quantities],
+        }
+
+    def assertStock(self, quantity):
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.current_stock, quantity)
+
+    def test_order_with_repeated_product_lines_subtracts_every_line(self):
+        self.set_stock(5)
+        response = self.post_json(
+            "/seller/orders/", self.order_payload(2, 1), **self.auth_header(self.manager)
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertStock(2)
+
+    def test_repeated_product_lines_cannot_exceed_stock_together(self):
+        self.set_stock(5)
+        response = self.post_json(
+            "/seller/orders/", self.order_payload(3, 3), **self.auth_header(self.manager)
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertStock(5)
+        self.assertFalse(Order.objects.exists())
+
+    def test_order_uses_the_stock_at_save_time_not_at_validation(self):
+        self.set_stock(5)
+        serializer = OrderSerializer(data=self.order_payload(3))
+        serializer.is_valid(raise_exception=True)
+        self.set_stock(4)  # another order was saved in between
+        serializer.save()
+        self.assertStock(1)
+
+    def test_order_fails_when_stock_ran_out_after_validation(self):
+        self.set_stock(5)
+        serializer = OrderSerializer(data=self.order_payload(3))
+        serializer.is_valid(raise_exception=True)
+        self.set_stock(2)
+        with self.assertRaises(ValidationError):
+            serializer.save()
+        self.assertStock(2)
+        self.assertFalse(Order.objects.exists())
+
+    def test_order_edit_returns_the_old_quantity_before_taking_the_new_one(self):
+        order = self.make_order(quantity=2)  # stock left: 1
+        response = self.client.put(
+            f"/seller/orders/{order.id}/",
+            data=json.dumps(self.order_payload(3)),
+            content_type="application/json",
+            **self.auth_header(self.manager),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertStock(0)
+        self.assertEqual([i.quantity for i in order.items.all()], [3])
 
     def test_product_lookup_by_name(self):
         response = self.client.get(
@@ -207,6 +270,34 @@ class SalesRegressionTests(TenantAPITestCase):
         po_item.refresh_from_db()
         self.assertEqual(po_item.quantity, 2)
         self.assertFalse(SupplierReturn.objects.exists())
+
+    def test_full_supplier_return_keeps_the_return_history(self):
+        po = PurchaseOrder.objects.create(expected_delivery=timezone.now())
+        po_item = PurchaseOrderItem.objects.create(
+            purchase_order=po,
+            item_name="Widget",
+            quantity=3,
+            unit_price=Decimal("4.00"),
+        )
+
+        def return_items(quantity):
+            response = self.post_json(
+                "/seller/supreturns/",
+                {"returns": [{"order": po.id, "product": po_item.id, "quantity": quantity}]},
+                **self.auth_header(self.manager),
+            )
+            self.assertEqual(response.status_code, 200)
+            return response.json()["results"][0]
+
+        self.assertEqual(return_items(1)["new_order_quantity"], 2)
+        self.assertEqual(return_items(2)["new_order_quantity"], 0)
+        self.assertEqual(
+            list(SupplierReturn.objects.order_by("id").values_list("quantity", flat=True)),
+            [1, 2],
+        )
+        po_item.refresh_from_db()
+        self.assertEqual(po_item.quantity, 0)
+        self.assertEqual(return_items(1)["status"], "failed")
 
     def test_customer_return_rolls_back_when_stock_update_fails(self):
         order = self.make_order(quantity=2)

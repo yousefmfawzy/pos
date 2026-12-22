@@ -314,19 +314,15 @@ class SupplierReturnMultipleView(APIView):
 
                 serializer.save()
 
+                # Keep the item at zero: deleting it would cascade to its return records.
                 purchase_order_item.quantity -= quantity
-                if purchase_order_item.quantity <= 0:
-                    purchase_order_item.delete()
-                    new_order_quantity = 0
-                else:
-                    purchase_order_item.save()
-                    new_order_quantity = purchase_order_item.quantity
+                purchase_order_item.save()
 
                 results.append({
                     "order_id": order.id,
                     "product_id": product_item.id,
                     "status": "success",
-                    "new_order_quantity": new_order_quantity,
+                    "new_order_quantity": purchase_order_item.quantity,
                 })
 
         return Response({"results": results}, status=status.HTTP_200_OK)

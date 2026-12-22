@@ -281,6 +281,15 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = ["id", "product_id", "quantity"]
 
 
+def lock_products(product_ids):
+    """Lock the product rows and return them by id with their current stock.
+
+    The fixed order keeps parallel orders for the same products from deadlocking.
+    """
+    rows = Product.objects.select_for_update().filter(pk__in=product_ids).order_by("pk")
+    return {product.pk: product for product in rows}
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
 
@@ -292,26 +301,16 @@ class OrderSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
+        products = lock_products({item["product"].pk for item in items_data})
         order = Order.objects.create(**validated_data)
-
-        for item in items_data:
-            product = item["product"]
-
-            if product.current_stock < item["quantity"]:
-                raise serializers.ValidationError(
-                    {"detail": f"Not enough stock for {product.english_name}"}
-                )
-
-            product.current_stock -= item["quantity"]
-            product.save()
-
-            OrderItem.objects.create(order=order, **item)
-
+        self._add_items(order, items_data, products)
         return order
 
     @transaction.atomic
     def update(self, instance, validated_data):
         items_data = validated_data.pop("items", None)
+        # Two edits of one order must not both return its old items to stock.
+        Order.objects.select_for_update().get(pk=instance.pk)
 
         # Update order main fields
         for attr, value in validated_data.items():
@@ -320,23 +319,33 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Update items if provided
         if items_data is not None:
-            for old_item in instance.items.all():
-                old_item.product.current_stock += old_item.quantity
-                old_item.product.save()
+            old_items = list(instance.items.all())
+            products = lock_products(
+                {item.product_id for item in old_items}
+                | {item["product"].pk for item in items_data}
+            )
+            for old_item in old_items:
+                product = products[old_item.product_id]
+                product.current_stock += old_item.quantity
+                product.save(update_fields=["current_stock"])
 
             instance.items.all().delete()
-
-            for item in items_data:
-                product = item["product"]
-                if product.current_stock < item["quantity"]:
-                    raise serializers.ValidationError(
-                        {"detail": f"Not enough stock for {product.english_name}"}
-                    )
-                product.current_stock -= item["quantity"]
-                product.save()
-                OrderItem.objects.create(order=instance, **item)
+            self._add_items(instance, items_data, products)
 
         return instance
+
+    def _add_items(self, order, items_data, products):
+        """Take every line from the locked products, so repeated lines add up."""
+        for item in items_data:
+            product = products[item["product"].pk]
+            if product.current_stock < item["quantity"]:
+                raise serializers.ValidationError(
+                    {"detail": f"Not enough stock for {product.english_name}"}
+                )
+            product.current_stock -= item["quantity"]
+            product.save(update_fields=["current_stock"])
+            OrderItem.objects.create(order=order, **item)
+
 
 class ReceiptSerializer(serializers.ModelSerializer):
     class Meta:
