@@ -386,6 +386,8 @@ class CustomerReturnMultipleView(APIView):
             quantity = data["quantity"]
 
             with transaction.atomic():
+                # Two returns of one order must not calculate its total at the same time.
+                order = Order.objects.select_for_update().get(pk=order.pk)
                 order_item = serializers.pick_return_line(
                     OrderItem.objects.select_for_update()
                     .filter(order=order, product=product)
@@ -421,6 +423,7 @@ class CustomerReturnMultipleView(APIView):
                 else:
                     order_item.save()
                     new_order_quantity = order_item.quantity
+                order.recalculate_totals()
 
                 Product.objects.filter(pk=product.pk).update(
                     current_stock=F("current_stock") + quantity

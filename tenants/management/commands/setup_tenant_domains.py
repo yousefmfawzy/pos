@@ -7,8 +7,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--base-domain', type=str, 
-                          default=getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com'),
-                          help='Base domain (e.g., detalls-sa.com)')
+                          default=settings.BASE_DOMAIN,
+                          help='Base domain (e.g., example.com)')
         parser.add_argument('--tenant-id', type=int, help='Specific tenant ID to update')
         parser.add_argument('--force', action='store_true', 
                           help='Force update existing domains')

@@ -16,7 +16,7 @@ class SubdomainManager:
     """
     
     def __init__(self):
-        self.base_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
+        self.base_domain = settings.FRONTEND_DOMAIN
         self.dns_manager = get_dns_manager()
     
     def _is_valid_format(self, subdomain: str) -> bool:

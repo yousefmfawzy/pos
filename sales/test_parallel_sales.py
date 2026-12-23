@@ -1,4 +1,4 @@
-"""Two sales of the last item at the same moment, on two real database connections."""
+"""Two requests for the last item at the same moment, on two real database connections."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 from threading import Barrier
@@ -10,8 +10,9 @@ from django.test import TransactionTestCase
 from django_tenants.test.client import TenantClient
 from django_tenants.utils import tenant_context
 
-from sales.models import Order, OrderItem, Product
-from sales.serializers import lock_products
+from sales.models import Order, OrderItem, Product, Returns_of_supplier
+from sales.serializers import ReturnSerializer, lock_products
+from sales.tests import make_purchase_item, make_supplier
 from tenants.models import Domain, Tenant
 from tenantusers.models import TenantUser
 from tenantusers.tokens import tenant_refresh_token
@@ -56,6 +57,30 @@ class ParallelSalesTests(TransactionTestCase):
             )
             self.token = tenant_refresh_token(self.seller, self.tenant.schema_name).access_token
 
+    def post_twice(self, path, payload):
+        """Send the same request from two threads. One must win; return the answer of the other."""
+
+        def post():
+            # A new thread has its own connection. The request selects the tenant on it.
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET lock_timeout = '{WAIT_SECONDS}s'")
+                return TenantClient(self.tenant).post(
+                    path,
+                    data=json.dumps(payload),
+                    content_type="application/json",
+                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
+                )
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as threads:
+            requests = [threads.submit(post) for _ in range(2)]
+            responses = [request.result(timeout=3 * WAIT_SECONDS) for request in requests]
+
+        self.assertEqual(sorted(r.status_code for r in responses), [201, 400])
+        return next(r.json() for r in responses if r.status_code == 400)
+
     def test_only_one_of_two_parallel_sales_gets_the_last_item(self):
         both_validated = Barrier(2, timeout=WAIT_SECONDS)
 
@@ -63,36 +88,48 @@ class ParallelSalesTests(TransactionTestCase):
             both_validated.wait()
             return lock_products(product_ids)
 
-        def sell():
-            # A new thread has its own connection. The request selects the tenant on it.
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute(f"SET lock_timeout = '{WAIT_SECONDS}s'")
-                return TenantClient(self.tenant).post(
-                    "/seller/orders/",
-                    data=json.dumps(
-                        {
-                            "seller": self.seller.id,
-                            "status": "pending",
-                            "items": [{"product_id": self.product.id, "quantity": 1}],
-                        }
-                    ),
-                    content_type="application/json",
-                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
-                )
-            finally:
-                connection.close()
-
         with patch("sales.serializers.lock_products", side_effect=lock_together):
-            with ThreadPoolExecutor(max_workers=2) as threads:
-                sales = [threads.submit(sell) for _ in range(2)]
-                responses = [sale.result(timeout=3 * WAIT_SECONDS) for sale in sales]
+            refused = self.post_twice(
+                "/seller/orders/",
+                {
+                    "seller": self.seller.id,
+                    "status": "pending",
+                    "items": [{"product_id": self.product.id, "quantity": 1}],
+                },
+            )
 
-        self.assertEqual(sorted(r.status_code for r in responses), [201, 400])
-        refused = next(r for r in responses if r.status_code == 400)
-        self.assertIn("Not enough stock", str(refused.json()["detail"]))
+        self.assertIn("Not enough stock", str(refused["detail"]))
         with tenant_context(self.tenant):
             self.assertEqual(Order.objects.count(), 1)
             self.assertEqual(OrderItem.objects.count(), 1)
             self.product.refresh_from_db()
             self.assertEqual(self.product.current_stock, 0)
+
+    def test_only_one_of_two_parallel_supplier_returns_takes_the_last_items(self):
+        with tenant_context(self.tenant):
+            supplier = make_supplier("supplier")
+            item = make_purchase_item(supplier, quantity=3)
+
+        both_validated = Barrier(2, timeout=WAIT_SECONDS)
+        create = ReturnSerializer.create
+
+        def create_together(serializer, validated_data):
+            both_validated.wait()
+            return create(serializer, validated_data)
+
+        with patch.object(ReturnSerializer, "create", create_together):
+            refused = self.post_twice(
+                "/seller/returns/",
+                {
+                    "supplier": supplier.id,
+                    "purchase_item": item.id,
+                    "quantity": 2,
+                    "return_reason": "damaged",
+                },
+            )
+
+        self.assertIn("quantity", refused)
+        with tenant_context(self.tenant):
+            self.assertEqual(Returns_of_supplier.objects.count(), 1)
+            item.refresh_from_db()
+            self.assertEqual(item.quantity, 1)

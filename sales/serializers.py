@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import transaction
 from rest_framework import serializers
 from .models import (
@@ -282,7 +284,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ["id", "product_id", "quantity"]
+        fields = ["id", "product_id", "quantity", "unit_price"]
+        read_only_fields = ["unit_price"]
 
 
 def lock_products(product_ids):
@@ -308,27 +311,35 @@ def pick_return_line(lines, quantity):
     )
 
 
+# The largest amount that fits Order.subtotal and Order.total_amount.
+MAX_ORDER_AMOUNT = Decimal("99999999.99")
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
 
     class Meta:
         model = Order
         fields = ["id", "customer", "seller", "status", "payment_type", "date", "items","total_amount","subtotal","delivery_option","discount"]
-        read_only_fields = ["id", "date"]
+        # The server calculates the totals. A client cannot choose what an order costs.
+        read_only_fields = ["id", "date", "total_amount", "subtotal"]
+        extra_kwargs = {"discount": {"min_value": 0}}
 
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
         products = lock_products({item["product"].pk for item in items_data})
         order = Order.objects.create(**validated_data)
-        self._add_items(order, items_data, products)
+        self._add_items(order, items_data, products, sold_at={})
+        self._set_totals(order)
         return order
 
     @transaction.atomic
     def update(self, instance, validated_data):
         items_data = validated_data.pop("items", None)
-        # Two edits of one order must not both return its old items to stock.
-        Order.objects.select_for_update().get(pk=instance.pk)
+        # Two edits of one order must not both return its old items to stock. The locked row is
+        # used from here on, because a return may have changed the totals since it was loaded.
+        instance = Order.objects.select_for_update().get(pk=instance.pk)
 
         # Update order main fields
         for attr, value in validated_data.items():
@@ -348,11 +359,27 @@ class OrderSerializer(serializers.ModelSerializer):
                 product.save(update_fields=["current_stock"])
 
             instance.items.all().delete()
-            self._add_items(instance, items_data, products)
+            # A product that was already on the order keeps the price it was sold at.
+            sold_at = {item.product_id: item.unit_price for item in old_items}
+            self._add_items(instance, items_data, products, sold_at)
+
+        # Other edits, such as a new status, leave the totals of an old order as they are.
+        if items_data is not None or "discount" in validated_data:
+            self._set_totals(instance)
 
         return instance
 
-    def _add_items(self, order, items_data, products):
+    def _set_totals(self, order):
+        subtotal = order.items_subtotal()
+        if subtotal > MAX_ORDER_AMOUNT:
+            raise serializers.ValidationError({"items": "The order total is too large."})
+        if (order.discount or 0) > subtotal:
+            raise serializers.ValidationError(
+                {"discount": "The discount is larger than the order."}
+            )
+        order.recalculate_totals()
+
+    def _add_items(self, order, items_data, products, sold_at):
         """Take every line from the locked products, so repeated lines add up."""
         for item in items_data:
             product = products[item["product"].pk]
@@ -362,7 +389,9 @@ class OrderSerializer(serializers.ModelSerializer):
                 )
             product.current_stock -= item["quantity"]
             product.save(update_fields=["current_stock"])
-            OrderItem.objects.create(order=order, **item)
+            OrderItem.objects.create(
+                order=order, unit_price=sold_at.get(product.pk, product.price), **item
+            )
 
 
 class ReceiptSerializer(serializers.ModelSerializer):
@@ -450,31 +479,30 @@ class ReturnSerializer(serializers.ModelSerializer):
     class Meta:
         model = Returns_of_supplier
         fields = ["id","supplier" ,"purchase_item", "quantity", "return_reason", "created_at"]
+        extra_kwargs = {"quantity": {"min_value": 1}}
 
-    def validate(self, data):
-        order_item = data.get("order_item") 
-        if order_item:
-           
-            if not order_item.is_returnable:
-                raise serializers.ValidationError("This item cannot be returned.")
-    
-        return data
-
+    @transaction.atomic
     def create(self, validated_data):
-        purchase_item = validated_data["purchase_item"]
-        qty_to_return = validated_data["quantity"]
+        # Checked on the locked row, so two returns at once cannot take the same items.
+        purchase_item = PurchaseOrderItem.objects.select_for_update().get(
+            pk=validated_data["purchase_item"].pk
+        )
+        # A purchase order can have no supplier, for example after the supplier was deleted.
+        ordered_from = purchase_item.purchase_order.supplier_id
+        if ordered_from is not None and ordered_from != validated_data["supplier"].pk:
+            raise serializers.ValidationError(
+                {"supplier": "This item was not bought from this supplier."}
+            )
+        if validated_data["quantity"] > purchase_item.quantity:
+            raise serializers.ValidationError(
+                {"quantity": "Return quantity exceeds purchased quantity."}
+            )
 
-        # Create return record
-        ret = Returns_of_supplier.objects.create(**validated_data)
-
-        # Deduct quantity from the order item
-        purchase_item.quantity -= qty_to_return
-        if purchase_item.quantity == 0:
-            purchase_item.delete()  # remove item if nothing left
-        else:
-            purchase_item.save()
-
-        return ret
+        # Keep the item at zero: deleting it would cascade to its return records.
+        purchase_item.quantity -= validated_data["quantity"]
+        purchase_item.save()
+        validated_data["purchase_item"] = purchase_item
+        return super().create(validated_data)
     
 class VoucherSerializer(serializers.ModelSerializer):
     class Meta:

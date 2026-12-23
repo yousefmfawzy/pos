@@ -1,5 +1,5 @@
 """Regression tests for the tenant sales APIs. Need PostgreSQL (django-tenants)."""
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 import json
 from unittest.mock import patch
@@ -18,6 +18,8 @@ from sales.models import (
     Product,
     PurchaseOrder,
     PurchaseOrderItem,
+    Returns_of_supplier,
+    Supplier,
     SupplierReturn,
 )
 from sales.serializers import OrderSerializer
@@ -70,6 +72,24 @@ class TenantAPITestCase(TenantTestCase):
         return self.client.post(
             path, data=json.dumps(payload), content_type="application/json", **extra
         )
+
+
+def make_supplier(name):
+    return Supplier.objects.create(
+        supplier_name=name,
+        email=f"{name}@example.com",
+        phone_number="1",
+        contact_person=name,
+        join_date=date(2026, 1, 1),
+        address="street",
+    )
+
+
+def make_purchase_item(supplier, quantity):
+    order = PurchaseOrder.objects.create(supplier=supplier, expected_delivery=timezone.now())
+    return PurchaseOrderItem.objects.create(
+        purchase_order=order, item_name="Widget", quantity=quantity, unit_price=Decimal("4.00")
+    )
 
 
 class SalesRegressionTests(TenantAPITestCase):
@@ -167,6 +187,84 @@ class SalesRegressionTests(TenantAPITestCase):
         self.assertStock(0)
         self.assertEqual([i.quantity for i in order.items.all()], [3])
 
+    def save_order(self, order=None, **changes):
+        """Create an order of two Widgets, or change the given order. Returns the saved order."""
+        path = f"/seller/orders/{order.id}/" if order else "/seller/orders/"
+        send = self.client.patch if order else self.client.post
+        response = send(
+            path,
+            data=json.dumps(changes if order else self.order_payload(2) | changes),
+            content_type="application/json",
+            **self.auth_header(self.manager),
+        )
+        self.assertEqual(response.status_code, 200 if order else 201, response.content)
+        return Order.objects.get(pk=response.json()["id"])
+
+    def change_price(self, price):
+        Product.objects.filter(pk=self.product.pk).update(price=price)
+
+    def test_order_totals_are_calculated_by_the_server(self):
+        self.set_stock(10)
+        self.assertEqual(self.save_order().total_amount, 20)
+
+        order = self.save_order(total_amount="0.01", subtotal="0.01", discount="5.00")
+        self.assertEqual((order.subtotal, order.total_amount), (20, 15))
+
+        order = self.save_order(order, total_amount="0.01", discount="1.00")
+        self.assertEqual((order.subtotal, order.total_amount), (20, 19))
+
+    def test_order_refuses_a_discount_that_is_negative_or_larger_than_the_order(self):
+        self.set_stock(10)
+        for discount in ("-1.00", "20.01"):
+            with self.subTest(discount=discount):
+                response = self.post_json(
+                    "/seller/orders/",
+                    self.order_payload(2) | {"discount": discount},
+                    **self.auth_header(self.manager),
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("discount", response.json())
+        self.assertFalse(Order.objects.exists())
+        self.assertStock(10)
+
+    def test_order_keeps_its_sale_price_when_the_product_price_changes(self):
+        self.set_stock(10)
+        order = self.save_order()
+        self.change_price("99.00")
+
+        order = self.save_order(order, items=[{"product_id": self.product.id, "quantity": 3}])
+        self.assertEqual(order.total_amount, 30)
+        self.assertEqual(self.save_order().total_amount, 198)
+
+    def test_status_change_does_not_touch_the_totals_of_an_old_order(self):
+        order = self.make_order()
+        Order.objects.filter(pk=order.pk).update(subtotal="12.34", total_amount="12.34")
+        order = self.save_order(order, status="paid")
+        self.assertEqual((order.status, order.total_amount), ("paid", Decimal("12.34")))
+
+    def test_status_change_keeps_a_total_that_changed_after_the_order_was_loaded(self):
+        order = self.make_order()
+        update = OrderSerializer.update
+
+        def update_after_a_return(serializer, instance, validated_data):
+            Order.objects.filter(pk=order.pk).update(total_amount="10.00")
+            return update(serializer, instance, validated_data)
+
+        with patch.object(OrderSerializer, "update", update_after_a_return):
+            order = self.save_order(order, status="paid")
+        self.assertEqual((order.status, order.total_amount), ("paid", 10))
+
+    def test_order_refuses_a_total_that_does_not_fit_the_database(self):
+        self.set_stock(100)
+        self.change_price("1000000.00")
+        response = self.post_json(
+            "/seller/orders/", self.order_payload(100), **self.auth_header(self.manager)
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("items", response.json())
+        self.assertFalse(Order.objects.exists())
+        self.assertStock(100)
+
     def test_product_lookup_by_name(self):
         response = self.client.get(
             "/seller/products/widget/", **self.auth_header(self.manager)
@@ -223,6 +321,20 @@ class SalesRegressionTests(TenantAPITestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.current_stock, 2)
         self.assertEqual(self.product.min_stock, 0)
+
+    def test_customer_return_lowers_the_order_total(self):
+        self.set_stock(5)
+        order = self.save_order(discount="3.00")
+        self.change_price("99.00")
+        for expected_total in (7, 0):
+            response = self.post_json(
+                "/seller/costreturns/",
+                {"returns": [{"order": order.id, "product": self.product.id, "quantity": 1}]},
+                **self.auth_header(self.manager),
+            )
+            self.assertEqual(response.json()["results"][0]["status"], "success")
+            order.refresh_from_db()
+            self.assertEqual(order.total_amount, expected_total)
 
     def test_customer_return_of_a_product_on_two_lines_uses_one_line(self):
         order = self.make_order(quantity=2)
@@ -349,6 +461,40 @@ class SalesRegressionTests(TenantAPITestCase):
         po_item.refresh_from_db()
         self.assertEqual(po_item.quantity, 0)
         self.assertEqual(return_items(1)["status"], "failed")
+
+    def return_to_supplier(self, item, quantity, supplier=None):
+        return self.post_json(
+            "/seller/returns/",
+            {
+                "supplier": (supplier or item.purchase_order.supplier).id,
+                "purchase_item": item.id,
+                "quantity": quantity,
+                "return_reason": "damaged",
+            },
+            **self.auth_header(self.manager),
+        )
+
+    def test_single_supplier_return_keeps_its_record_and_checks_the_quantity(self):
+        supplier, other_supplier = [make_supplier(name) for name in ("first", "second")]
+        item = make_purchase_item(supplier, quantity=3)
+
+        for quantity in (-5, 0, 4):
+            with self.subTest(quantity=quantity):
+                response = self.return_to_supplier(item, quantity)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("quantity", response.json())
+        self.assertEqual(self.return_to_supplier(item, 1, other_supplier).status_code, 400)
+        self.assertFalse(Returns_of_supplier.objects.exists())
+
+        self.assertEqual(self.return_to_supplier(item, 1).status_code, 201)
+        self.assertEqual(self.return_to_supplier(item, 2).status_code, 201)
+        self.assertEqual(self.return_to_supplier(item, 1).status_code, 400)
+        self.assertEqual(
+            list(Returns_of_supplier.objects.order_by("id").values_list("quantity", flat=True)),
+            [1, 2],
+        )
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 0)
 
     def test_customer_return_rolls_back_when_stock_update_fails(self):
         order = self.make_order(quantity=2)

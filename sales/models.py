@@ -132,17 +132,16 @@ class Order (models.Model):
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
     kitchen_notes = models.TextField(blank=True, null=True)
     general_notes = models.TextField(blank=True, null=True)
+    def items_subtotal(self):
+        return sum((item.quantity * item.unit_price for item in self.items.all()), Decimal("0"))
+
     def recalculate_totals(self):
-        """Recalculate subtotal and total_amount from current order items
-         (e.g. after a return)."""
+        """Recalculate subtotal and total_amount from the order lines and their sale prices."""
         self.refresh_from_db()
-        subtotal = sum(
-            item.quantity * item.product.price
-            for item in self.items.select_related("product").all()
-        )
-        self.subtotal = subtotal
-        self.total_amount = subtotal - (self.discount or Decimal("0"))
-        self.save()
+        self.subtotal = self.items_subtotal()
+        # A return can leave less than the discount. The total never goes below zero.
+        self.total_amount = max(self.subtotal - (self.discount or Decimal("0")), Decimal("0"))
+        self.save(update_fields=["subtotal", "total_amount"])
 
 
 
@@ -153,7 +152,16 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(default=1)
+    unit_price = models.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Product price at the time of the sale"
+    )
     is_returned = models.BooleanField(default=False, blank=True, null=True)
+
+    def save(self, *args, **kwargs):
+        if self.unit_price is None:
+            self.unit_price = self.product.price
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.id} --> {self.quantity} x {self.product}"
 

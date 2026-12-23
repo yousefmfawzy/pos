@@ -75,13 +75,13 @@ if not SECRET_KEY:
             "SECRET_KEY environment variable is required unless DEBUG=True."
         )
 
-# Base domain for tenant subdomains
-BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'posback.shop')
-CNAME_TARGET_HOST = os.environ.get('CNAME_TARGET_HOST', 'seahorse-app-jeclw.ondigitalocean.app')
+# Base domain for tenant subdomains. The example.com defaults are placeholders.
+BASE_DOMAIN = os.environ.get('BASE_DOMAIN', 'example.com')
+CNAME_TARGET_HOST = os.environ.get('CNAME_TARGET_HOST', 'backend.example.com')
 
-# Frontend domain for creating tenant subdomains (Netlify frontend)
-FRONTEND_DOMAIN = os.environ.get('FRONTEND_DOMAIN', 'almohasseb.com')
-CNAME_TARGET_FRONTEND = os.environ.get('CNAME_TARGET_FRONTEND', 'dolphin-app-s2xzj.ondigitalocean.app')
+# Frontend domain for creating tenant subdomains
+FRONTEND_DOMAIN = os.environ.get('FRONTEND_DOMAIN', 'shops.example.com')
+CNAME_TARGET_FRONTEND = os.environ.get('CNAME_TARGET_FRONTEND', 'frontend.example.com')
 
 # Update ALLOWED_HOSTS to include your domain
 if ENVIRONMENT == 'production':

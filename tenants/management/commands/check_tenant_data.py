@@ -43,10 +43,10 @@ class Command(BaseCommand):
         
         # Check by domain
         try:
-            domain_record = Domain.objects.get(domain='company.detalls-sa.com')
+            domain_record = Domain.objects.get(domain='company.example.com')
             self.stdout.write(f'✓ Domain found: {domain_record.domain} -> {domain_record.tenant.arabic_name}')
         except Domain.DoesNotExist:
-            self.stdout.write('✗ No domain found for "company.detalls-sa.com"')
+            self.stdout.write('✗ No domain found for "company.example.com"')
             
             # Check for similar domains
             similar = Domain.objects.filter(domain__icontains='company')

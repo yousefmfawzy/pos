@@ -22,7 +22,7 @@ class TenantAwareJWTAuthentication(TenantJWTAuthentication):
         tenant = getattr(request, "tenant", None)
 
         if tenant:
-            # Already in tenant context (e.g. ymy.posback.shop) - use standard flow
+            # Already in tenant context (e.g. ymy.example.com) - use standard flow
             return super().authenticate(request)
 
         # Public schema - get tenant from URL
@@ -38,7 +38,7 @@ class TenantAwareJWTAuthentication(TenantJWTAuthentication):
                 if pk:
                     tenant = Tenant.objects.get(pk=pk)
                 elif subdomain and "." in subdomain:
-                    # Full domain (e.g. ymy.posback.shop) - lookup via Domain
+                    # Full domain (e.g. ymy.example.com) - lookup via Domain
                     domain_obj = Domain.objects.get(domain=subdomain)
                     tenant = domain_obj.tenant
                 else:

@@ -103,7 +103,7 @@ class Command(BaseCommand):
         
         # Create subdomain on backend domain
         from tenants.dns_manager import get_dns_manager
-        backend_domain = getattr(settings, 'BASE_DOMAIN', 'posback.shop')
+        backend_domain = settings.BASE_DOMAIN
         backend_domain_name = f"{tenant.subdomain}.{backend_domain}"
         
         try:

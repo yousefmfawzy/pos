@@ -4,8 +4,9 @@
 
 Django REST Framework backend for a multi-tenant point-of-sale SaaS. Each client business is a
 tenant with its own PostgreSQL schema; a SaaS admin layer in the shared schema creates and manages
-tenants. This repository is the public version of a system a client uses commercially. Secrets and
-deployment-specific values are not part of it.
+tenants. This repository is the public version of a system a client uses commercially. It contains no
+secrets. Host names in the code are `example.com` placeholders; notes from an old deployment are in
+[Documents/deployment-history](Documents/deployment-history).
 
 ## My role
 

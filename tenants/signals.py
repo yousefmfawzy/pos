@@ -17,7 +17,7 @@ def create_tenant_domain_and_dns(sender, instance, created, **kwargs):
         logger.info(f'Signal triggered for tenant creation: {instance.arabic_name} (subdomain: {instance.subdomain})')
         
         # Use FRONTEND_DOMAIN for tenant subdomains instead of BASE_DOMAIN
-        frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
+        frontend_domain = settings.FRONTEND_DOMAIN
         domain_name = f"{instance.subdomain}.{frontend_domain}"
         
         # Create Django domain record

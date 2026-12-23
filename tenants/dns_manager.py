@@ -12,8 +12,8 @@ class HostingerDNSManager:
     def __init__(self):
         self.api_key = os.environ.get('HOSTINGER_API_KEY')
         self.base_url = "https://developers.hostinger.com/api/dns/v1"
-        self.domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
-        self.frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
+        self.domain = settings.BASE_DOMAIN
+        self.frontend_domain = settings.FRONTEND_DOMAIN
         
     def _get_headers(self) -> Dict[str, str]:
         """Get API headers with authentication"""
@@ -59,10 +59,10 @@ class HostingerDNSManager:
         # Choose the right domain and target based on type
         if domain_type == 'frontend':
             target_domain = self.frontend_domain
-            target_host = getattr(settings, 'CNAME_TARGET_FRONTEND', 'pocsass.netlify.app')
+            target_host = settings.CNAME_TARGET_FRONTEND
         else:
             target_domain = self.domain
-            target_host = getattr(settings, 'CNAME_TARGET_BACKEND', 'seahorse-app-jeclw.ondigitalocean.app')
+            target_host = settings.CNAME_TARGET_HOST
             
         try:
             # Get existing DNS records for the target domain
@@ -212,7 +212,7 @@ class CloudflareDNSManager:
         self.api_token = os.environ.get('CLOUDFLARE_API_TOKEN')
         self.zone_id = os.environ.get('CLOUDFLARE_ZONE_ID')
         self.base_url = "https://api.cloudflare.com/client/v4"
-        self.domain = getattr(settings, 'BASE_DOMAIN', 'detalls-sa.com')
+        self.domain = settings.BASE_DOMAIN
         
     def _get_headers(self) -> Dict[str, str]:
         """Get API headers with authentication"""
@@ -248,7 +248,7 @@ class CloudflareDNSManager:
             record_data = {
                 'type': 'CNAME',
                 'name': subdomain,
-                'content': 'seahorse-app-jeclw.ondigitalocean.app',
+                'content': settings.CNAME_TARGET_HOST,
                 'ttl': 300,
                 'proxied': True  # Enable Cloudflare proxy
             }

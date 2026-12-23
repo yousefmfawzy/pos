@@ -258,8 +258,8 @@ class TenantSerializer(serializers.ModelSerializer):
         
         
         # Get both domain configurations
-        frontend_domain = getattr(settings, 'FRONTEND_DOMAIN', 'almohasseb.com')
-        backend_domain = getattr(settings, 'BASE_DOMAIN', 'posback.shop')
+        frontend_domain = settings.FRONTEND_DOMAIN
+        backend_domain = settings.BASE_DOMAIN
         
         # Create domain records for both frontend and backend
         domains_to_create = [

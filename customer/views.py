@@ -13,20 +13,6 @@ from rest_framework import viewsets
 from sales.models import Order
 from sales.serializers import PRODUCT_RELATIONS
 from rest_framework.decorators import action
-from decimal import Decimal
-
-
-
-def _recalculate_order_totals(order):
-    """Recalculate order subtotal and total_amount from remaining items after a return."""
-    order.refresh_from_db()
-    subtotal = sum(
-        item.quantity * item.product.price
-        for item in order.items.select_related("product").all()
-    )
-    order.subtotal = subtotal
-    order.total_amount = subtotal - (order.discount or Decimal("0"))
-    order.save()
 
 
 class customerCreateListView(generics.ListCreateAPIView):
@@ -112,8 +98,6 @@ class ReturnCreateListView(generics.ListCreateAPIView):
         order = ret.order
         if order and not order.items.exists():
             order.delete()
-        elif order:
-            _recalculate_order_totals(order)
 
     def _create_bulk(self, request):
         order_id = request.data.get("order_id")
@@ -146,16 +130,14 @@ class ReturnCreateListView(generics.ListCreateAPIView):
                 created.append(serializers.ReturnSerializer(ret).data)
             else:
                 errors.append({"index": idx, "errors": ser.errors})
+        # Only a return made here may remove the order. One that was already empty keeps its records.
+        if created and not order.items.exists():
+            order.delete()
         if errors:
             return Response(
                 {"detail": "Some items failed.", "created": created, "errors": errors},
                 status=status.HTTP_207_MULTI_STATUS,
             )
-        order.refresh_from_db()
-        if not order.items.exists():
-            order.delete()
-        else:
-            _recalculate_order_totals(order)
         return Response(created, status=status.HTTP_201_CREATED)
 
 
