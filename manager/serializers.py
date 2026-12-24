@@ -84,6 +84,9 @@ class TenantSubcategorySerializer(serializers.ModelSerializer):
         read_only_fields = ['created_at', 'updated_at']
 
     def get_products_count(self, obj):
+        count = getattr(obj, 'annotated_products_count', None)
+        if count is not None:
+            return count
         return obj.products.count()
 
     def validate_name(self, value):

@@ -20,6 +20,7 @@ from .models import (
 )
 from tenants.models import MeasureUnit
 from manager.models import TenantCategory, TenantSubcategory
+from .returns import ReasonOnlyOnUpdateMixin, pick_return_line
 
 
 
@@ -297,20 +298,6 @@ def lock_products(product_ids):
     return {product.pk: product for product in rows}
 
 
-def pick_return_line(lines, quantity):
-    """Choose the order line a return is taken from, or None if there are no lines.
-
-    A product can be on several lines of one order. Lines already marked as returned come last,
-    then the oldest line that covers the quantity wins. If no line covers it, the largest one is
-    returned so that the caller's quantity check refuses the return.
-    """
-    return min(
-        lines,
-        key=lambda line: (bool(line.is_returned), -min(line.quantity, quantity), line.pk),
-        default=None,
-    )
-
-
 # The largest amount that fits Order.subtotal and Order.total_amount.
 MAX_ORDER_AMOUNT = Decimal("99999999.99")
 
@@ -475,7 +462,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
         return invoice
     
 
-class ReturnSerializer(serializers.ModelSerializer):
+class ReturnSerializer(ReasonOnlyOnUpdateMixin, serializers.ModelSerializer):
+    reason_field = "return_reason"
+
     class Meta:
         model = Returns_of_supplier
         fields = ["id","supplier" ,"purchase_item", "quantity", "return_reason", "created_at"]
@@ -520,7 +509,9 @@ class VoucherSerializer(serializers.ModelSerializer):
 
         return data
     
-class SupplierReturnSerializer(serializers.ModelSerializer):
+class SupplierReturnSerializer(ReasonOnlyOnUpdateMixin, serializers.ModelSerializer):
+    reason_field = "reason"
+
     class Meta:
         model = SupplierReturn
         fields = ['order', 'product', 'quantity', 'reason']
@@ -556,11 +547,13 @@ class SupplierReturnSerializer(serializers.ModelSerializer):
 
 
 
-class CustomerReturnSerializer(serializers.ModelSerializer):
+class CustomerReturnSerializer(ReasonOnlyOnUpdateMixin, serializers.ModelSerializer):
+    reason_field = "reason"
 
     class Meta:
         model = CustomerReturn
         fields = ['order', 'product', 'quantity', 'reason']
+        extra_kwargs = {"quantity": {"min_value": 1}}
 
     def validate(self, data):
         if self.context.get("skip_item_validation"):

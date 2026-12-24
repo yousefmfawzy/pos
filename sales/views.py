@@ -15,6 +15,7 @@ from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from .models import OrderItem, Product, SupplierReturn, CustomerReturn, Order, PaymentMethod
+from .returns import ReturnRefused, take_customer_return
 from .serializers import SupplierReturnSerializer
 from datetime import date
 from decimal import Decimal
@@ -225,11 +226,12 @@ class ReturnCreateListView(generics.ListCreateAPIView):
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
     
-class ReturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ReturnDetailView(generics.RetrieveUpdateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Returns_of_supplier.objects.all()
     serializer_class = serializers.ReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
+    http_method_names = ["get", "patch", "head", "options"]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), IsSellerOrManager()]
@@ -343,11 +345,12 @@ class supplierreturnlist(generics.ListAPIView):
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
     
-class supplierreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+class supplierreturnDetailView(generics.RetrieveUpdateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = SupplierReturn.objects.all()
     serializer_class = serializers.SupplierReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
+    http_method_names = ["get", "patch", "head", "options"]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), IsSellerOrManager()]
@@ -386,57 +389,26 @@ class CustomerReturnMultipleView(APIView):
             quantity = data["quantity"]
 
             with transaction.atomic():
-                # Two returns of one order must not calculate its total at the same time.
-                order = Order.objects.select_for_update().get(pk=order.pk)
-                order_item = serializers.pick_return_line(
-                    OrderItem.objects.select_for_update()
-                    .filter(order=order, product=product)
-                    .order_by("pk"),
-                    quantity,
-                )
-                if order_item is None:
+                try:
+                    result = take_customer_return(order.pk, product.pk, quantity)
+                except ReturnRefused as exc:
                     results.append({
                         "order_id": order.id,
                         "product_id": product.id,
                         "status": "failed",
-                        "error": "Product not found in this order.",
+                        "error": str(exc),
                     })
                     continue
-
-                if quantity > order_item.quantity:
-                    results.append({
-                        "order_id": order.id,
-                        "product_id": product.id,
-                        "status": "failed",
-                        "error": "Return quantity exceeds ordered quantity.",
-                    })
-                    continue
-
-                product = Product.objects.select_for_update().get(pk=product.pk)
 
                 serializer.save()
-
-                order_item.quantity -= quantity
-                if order_item.quantity == 0:
-                    order_item.delete()
-                    new_order_quantity = 0
-                else:
-                    order_item.save()
-                    new_order_quantity = order_item.quantity
-                order.recalculate_totals()
-
-                Product.objects.filter(pk=product.pk).update(
-                    current_stock=F("current_stock") + quantity
-                )
-                product.refresh_from_db()
 
                 results.append({
                     "order_id": order.id,
                     "product_id": product.id,
                     "status": "success",
-                    "new_order_quantity": new_order_quantity,
-                    "new_current_stock": product.current_stock,
-                    "new_min_stock": product.min_stock,
+                    "new_order_quantity": result.quantity_left,
+                    "new_current_stock": result.product.current_stock,
+                    "new_min_stock": result.product.min_stock,
                 })
 
         return Response({"results": results}, status=status.HTTP_200_OK)
@@ -451,11 +423,12 @@ class customerreturnlist(generics.ListAPIView):
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
     
-class customerreturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+class customerreturnDetailView(generics.RetrieveUpdateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = CustomerReturn.objects.all()
     serializer_class = serializers.CustomerReturnSerializer
     permission_classes = [IsAuthenticated, IsSellerOrManager]
+    http_method_names = ["get", "patch", "head", "options"]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), IsSellerOrManager()]

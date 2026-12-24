@@ -13,6 +13,8 @@ from rest_framework import viewsets
 from sales.models import Order
 from sales.serializers import PRODUCT_RELATIONS
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.serializers import as_serializer_error
 
 
 class customerCreateListView(generics.ListCreateAPIView):
@@ -93,12 +95,6 @@ class ReturnCreateListView(generics.ListCreateAPIView):
             return self._create_bulk(request)
         return super().create(request, *args, **kwargs)
 
-    def perform_create(self, serializer):
-        ret = serializer.save()
-        order = ret.order
-        if order and not order.items.exists():
-            order.delete()
-
     def _create_bulk(self, request):
         order_id = request.data.get("order_id")
         items = request.data.get("items", [])
@@ -108,7 +104,7 @@ class ReturnCreateListView(generics.ListCreateAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            order = Order.objects.get(pk=order_id)
+            Order.objects.get(pk=order_id)
         except Order.DoesNotExist:
             return Response(
                 {"order_id": "Order not found."},
@@ -125,14 +121,15 @@ class ReturnCreateListView(generics.ListCreateAPIView):
                 "return_reason": item.get("return_reason", ""),
             }
             ser = serializers.ReturnSerializer(data=payload)
-            if ser.is_valid():
-                ret = ser.save()
-                created.append(serializers.ReturnSerializer(ret).data)
-            else:
+            if not ser.is_valid():
                 errors.append({"index": idx, "errors": ser.errors})
-        # Only a return made here may remove the order. One that was already empty keeps its records.
-        if created and not order.items.exists():
-            order.delete()
+                continue
+            try:
+                ret = ser.save()
+            except ValidationError as exc:
+                errors.append({"index": idx, "errors": as_serializer_error(exc)})
+                continue
+            created.append(serializers.ReturnSerializer(ret).data)
         if errors:
             return Response(
                 {"detail": "Some items failed.", "created": created, "errors": errors},
@@ -143,11 +140,12 @@ class ReturnCreateListView(generics.ListCreateAPIView):
 
 
 
-class ReturnDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ReturnDetailView(generics.RetrieveUpdateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Returns_of_customer.objects.all()
     serializer_class = serializers.ReturnSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
+    http_method_names = ["get", "patch", "head", "options"]
     def get_permissions(self):
         if self.request.method in {"GET", "PATCH", "PUT","DELETE"}:
             return [IsAuthenticated(), TenantModulePermission()]

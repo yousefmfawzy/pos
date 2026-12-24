@@ -11,6 +11,7 @@ from django_tenants.test.client import TenantClient
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from customer.models import Returns_of_customer
 from sales.models import (
     CustomerReturn,
     Order,
@@ -365,27 +366,151 @@ class SalesRegressionTests(TenantAPITestCase):
         self.assertEqual(lines_left(), [1])
         self.assertStock(5)
 
-    def test_customer_return_edit_accepts_a_product_on_two_lines(self):
+    def test_posted_return_allows_only_reason_patch_and_refuses_put_and_delete(self):
         order = self.make_order(quantity=2)
-        OrderItem.objects.create(order=order, product=self.product, quantity=3)
-        customer_return = CustomerReturn.objects.create(
-            order=order, product=self.product, quantity=1, reason="damaged"
-        )
-
-        def edit(quantity):
-            return self.client.put(
-                f"/seller/customerreturns/{customer_return.id}/",
-                data=json.dumps(
-                    {"order": order.id, "product": self.product.id, "quantity": quantity}
+        order.recalculate_totals()
+        order_item = order.items.get()
+        supplier = make_supplier("sup")
+        purchase_item = make_purchase_item(supplier, quantity=3)
+        cases = [
+            (
+                "/customer/returns/",
+                "return_reason",
+                Returns_of_customer.objects.create(
+                    order=order,
+                    product=self.product,
+                    order_item=order_item,
+                    quantity=1,
+                    return_reason="damaged",
                 ),
-                content_type="application/json",
-                **self.auth_header(self.manager),
-            )
+                {
+                    "order_id": order.id,
+                    "product_id": self.product.id,
+                    "quantity": 2,
+                    "return_reason": "rewritten",
+                },
+                "customer",
+            ),
+            (
+                "/seller/returns/",
+                "return_reason",
+                Returns_of_supplier.objects.create(
+                    supplier=supplier,
+                    purchase_item=purchase_item,
+                    quantity=1,
+                    return_reason="damaged",
+                ),
+                {
+                    "supplier": supplier.id,
+                    "purchase_item": purchase_item.id,
+                    "quantity": 2,
+                    "return_reason": "rewritten",
+                },
+                "supplier",
+            ),
+            (
+                "/seller/supplierreturns/",
+                "reason",
+                SupplierReturn.objects.create(
+                    order=purchase_item.purchase_order,
+                    product=purchase_item,
+                    quantity=1,
+                    reason="damaged",
+                ),
+                {
+                    "order": purchase_item.purchase_order_id,
+                    "product": purchase_item.id,
+                    "quantity": 2,
+                    "reason": "rewritten",
+                },
+                "supplier",
+            ),
+            (
+                "/seller/customerreturns/",
+                "reason",
+                CustomerReturn.objects.create(
+                    order=order,
+                    product=self.product,
+                    quantity=1,
+                    reason="damaged",
+                ),
+                {
+                    "order": order.id,
+                    "product": self.product.id,
+                    "quantity": 2,
+                    "reason": "rewritten",
+                },
+                "customer",
+            ),
+        ]
 
-        self.assertEqual(edit(4).status_code, 400)
-        self.assertEqual(edit(3).status_code, 200)
-        customer_return.refresh_from_db()
-        self.assertEqual(customer_return.quantity, 3)
+        for base_path, reason_field, record, put_payload, kind in cases:
+            path = f"{base_path}{record.id}/"
+            with self.subTest(path=path):
+                reason_patch = self.client.patch(
+                    path,
+                    data=json.dumps({reason_field: "updated reason"}),
+                    content_type="application/json",
+                    **self.auth_header(self.manager),
+                )
+                self.assertEqual(reason_patch.status_code, 200)
+                record.refresh_from_db()
+                self.assertEqual(getattr(record, reason_field), "updated reason")
+                self.assertEqual(record.quantity, 1)
+
+                quantity_patch = self.client.patch(
+                    path,
+                    data=json.dumps({"quantity": 2}),
+                    content_type="application/json",
+                    **self.auth_header(self.manager),
+                )
+                self.assertEqual(quantity_patch.status_code, 400)
+                self.assertEqual(
+                    quantity_patch.json()["quantity"],
+                    ["A posted return cannot be changed. Only its reason can be edited."],
+                )
+                record.refresh_from_db()
+                self.assertEqual(record.quantity, 1)
+                self.assertEqual(getattr(record, reason_field), "updated reason")
+
+                self.assertStock(1)
+                order.refresh_from_db()
+                self.assertEqual(order.total_amount, Decimal("20.00"))
+                if kind == "supplier":
+                    purchase_item.refresh_from_db()
+                    self.assertEqual(purchase_item.quantity, 3)
+
+                put_response = self.client.put(
+                    path,
+                    data=json.dumps(put_payload),
+                    content_type="application/json",
+                    **self.auth_header(self.manager),
+                )
+                self.assertEqual(put_response.status_code, 405)
+                record.refresh_from_db()
+                self.assertEqual(record.quantity, 1)
+                self.assertEqual(getattr(record, reason_field), "updated reason")
+
+                delete_response = self.client.delete(
+                    path, **self.auth_header(self.manager)
+                )
+                self.assertEqual(delete_response.status_code, 405)
+                self.assertTrue(type(record).objects.filter(pk=record.pk).exists())
+
+    def test_customer_return_zero_quantity_is_refused_and_keeps_stock(self):
+        order = self.make_order(quantity=2)
+        response = self.post_json(
+            "/seller/costreturns/",
+            {"returns": [{"order": order.id, "product": self.product.id, "quantity": 0}]},
+            **self.auth_header(self.manager),
+        )
+        self.assertEqual(response.status_code, 200)
+        result = response.json()["results"][0]
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("quantity", result["errors"])
+        self.assertFalse(CustomerReturn.objects.exists())
+        self.assertStock(1)
+        self.assertEqual([item.quantity for item in order.items.all()], [2])
 
     def test_bulk_return_endpoints_require_authentication(self):
         for path in ("/seller/costreturns/", "/seller/supreturns/"):

@@ -231,3 +231,25 @@ class QueryCountTests(TenantAPITestCase):
                 data, full_count = self.get_counted(f"/seller/products/{getattr(full, field)}/")
                 self.assertRelations(data, full)
                 self.assertEqual(full_count, plain_count)
+
+    def test_subcategories(self):
+        category = TenantCategory.objects.create(name="subcat test category")
+
+        def make_subcategory(index):
+            subcategory = TenantSubcategory.objects.create(
+                name=f"sub {index}", category=category
+            )
+            for _ in range(index):
+                self.make_product(category=category, subcategory=subcategory)
+            return subcategory
+
+        one = [make_subcategory(0)]
+        small, small_count = self.get_counted("/manager/subcategories/")
+        many = one + [make_subcategory(i) for i in range(1, 6)]
+        large, large_count = self.get_counted("/manager/subcategories/")
+
+        self.assertEqual(len(small), 1)
+        self.assertEqual(small[0]["products_count"], 0)
+        self.assertEqual([row["id"] for row in large], [sub.id for sub in many])
+        self.assertEqual([row["products_count"] for row in large], list(range(len(many))))
+        self.assertEqual(large_count, small_count)

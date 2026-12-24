@@ -35,7 +35,8 @@ Good places to start reading:
 - Products (categories, subcategories, units, barcodes, stock levels, suppliers)
 - Sales orders with stock checks, receipts, payment methods, vouchers
 - Purchasing: suppliers, purchase orders, supplier invoices
-- Returns: supplier and customer return APIs
+- Returns: supplier and customer return APIs. A customer return restocks the product, recalculates the
+  order, and keeps the order and its invoices. A posted return is fixed: only its reason can be edited.
 - Customers, customer invoices and returns; manager-defined categories
 
 A separate React admin dashboard (not in this repository) uses the SaaS admin and tenant

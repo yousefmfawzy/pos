@@ -1,6 +1,13 @@
+from django.db import transaction
 from rest_framework import serializers
 from .models import Customer,Invoice,InvoiceItem,Returns_of_customer
-from sales.serializers import ProductSerializer, pick_return_line
+from sales.returns import (
+    ReasonOnlyOnUpdateMixin,
+    ReturnRefused,
+    pick_return_line,
+    take_customer_return,
+)
+from sales.serializers import ProductSerializer
 from sales.models import Product
 from sales.models import Order, OrderItem
 
@@ -43,7 +50,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
 
 
-class ReturnSerializer(serializers.ModelSerializer):
+class ReturnSerializer(ReasonOnlyOnUpdateMixin, serializers.ModelSerializer):
+    reason_field = "return_reason"
     order_id = serializers.PrimaryKeyRelatedField(queryset=Order.objects.all(), write_only=True)
     product_id = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all(), write_only=True)
     order_id_display = serializers.SerializerMethodField(read_only=True)
@@ -108,25 +116,22 @@ class ReturnSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
-        validated_data.pop("order_id", None)
-        validated_data.pop("product_id", None)
-        order_item = validated_data["order_item"]
+        order = validated_data.pop("order_id")
+        product = validated_data.pop("product_id")
+        validated_data.pop("order_item", None)
+        validated_data.pop("customer", None)
         qty_to_return = validated_data["quantity"]
 
-        validated_data["order"] = order_item.order
-        validated_data["product"] = order_item.product
+        with transaction.atomic():
+            try:
+                result = take_customer_return(order.pk, product.pk, qty_to_return)
+            except ReturnRefused as exc:
+                raise serializers.ValidationError(str(exc))
 
-        ret = Returns_of_customer.objects.create(**validated_data)
-
-        order_item.quantity -= qty_to_return
-        if order_item.quantity == 0:
-            order_item.delete()
-        else:
-            order_item.save()
-
-        order = order_item.order
-        if order and order.items.exists():
-            order.recalculate_totals()
-        return ret
+            validated_data["order"] = result.order
+            validated_data["product"] = result.product
+            validated_data["customer"] = result.order.customer
+            validated_data["order_item"] = result.order_item
+            return Returns_of_customer.objects.create(**validated_data)
 
 

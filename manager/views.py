@@ -1,3 +1,4 @@
+from django.db.models import Count
 from django.shortcuts import render
 
 # Create your views here.
@@ -77,7 +78,11 @@ class TenantSubcategoryListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        queryset = TenantSubcategory.objects.select_related('category').all()
+        queryset = (
+            TenantSubcategory.objects.select_related('category')
+            .annotate(annotated_products_count=Count('products'))
+            .all()
+        )
         category_id = self.request.query_params.get('category', None)
         if category_id:
             queryset = queryset.filter(category_id=category_id)
@@ -116,7 +121,11 @@ class TenantSubcategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return TenantSubcategory.objects.select_related('category').all()
+        return (
+            TenantSubcategory.objects.select_related('category')
+            .annotate(annotated_products_count=Count('products'))
+            .all()
+        )
 
     def get_permissions(self):
         if self.request.method == 'GET':
