@@ -86,6 +86,13 @@ class SaasSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "Age","Gender","Address", "is_admin"]
 
 
+class OwnProfileSerializer(SaasSerializer):
+    """The same fields for users who edit themselves: they cannot make themselves admin."""
+
+    class Meta(SaasSerializer.Meta):
+        read_only_fields = ["is_admin"]
+
+
 class SaasUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = SaasUser

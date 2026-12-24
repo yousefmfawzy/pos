@@ -7,10 +7,19 @@ from sales.returns import (
     pick_return_line,
     take_customer_return,
 )
-from sales.records import NoItemsOnUpdateMixin, check_and_set_invoice_totals
+from sales.records import (
+    NoItemsOnUpdateMixin,
+    check_and_set_invoice_totals,
+    invoice_totals,
+)
 from sales.serializers import MAX_ORDER_AMOUNT, ProductSerializer
 from sales.models import Product
 from sales.models import Order, OrderItem
+
+PRICES_UNKNOWN_ERROR = (
+    "The lines of this invoice do not add up to its subtotal, so its tax cannot be changed."
+)
+
 
 class customerSerializers (serializers.ModelSerializer):
     class Meta:
@@ -57,10 +66,19 @@ class InvoiceSerializer(NoItemsOnUpdateMixin, serializers.ModelSerializer):
     def update(self, instance, validated_data):
         validated_data.pop("items", None)
         instance = Invoice.objects.select_for_update().get(pk=instance.pk)
+        tax_changed = (
+            "tax" in validated_data and (validated_data["tax"] or 0) != (instance.tax or 0)
+        )
+        if tax_changed:
+            # Lines from before migration 0008 hold a later product price. Recalculating such an
+            # invoice would change what the customer was charged.
+            subtotal, _ = invoice_totals(instance.items.all(), instance.tax)
+            if subtotal != instance.subtotal:
+                raise serializers.ValidationError({"tax": [PRICES_UNKNOWN_ERROR]})
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
-        if "tax" in validated_data:
+        if tax_changed:
             check_and_set_invoice_totals(instance, MAX_ORDER_AMOUNT)
         return instance
     

@@ -14,7 +14,7 @@ from django.contrib.auth.hashers import check_password
 from .authentication import TenantJWTAuthentication
 from .models import Branch
 from tenants.models import Tenant
-from django.db import connection
+from django.db import connection, transaction
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from django.utils import timezone
@@ -23,7 +23,9 @@ from datetime import timedelta
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken as JWTRefreshToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from sales.records import KeepRecordsMixin
+from .quota import free_user_slot, take_user_slot
 from .tokens import tenant_refresh_token, token_matches_current_schema
 
 
@@ -85,6 +87,7 @@ def _tenant_expiry_state(tenant):
     }
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def login(request):
     email = request.data.get("email")
     password = request.data.get("password")
@@ -221,32 +224,14 @@ class TenantUsercreatelistView(generics.ListCreateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = TenantUser.objects.all()
     serializer_class = serializers.AddTenantUserSerializer
+    @transaction.atomic
     def perform_create(self, serializer):
-        current_schema = connection.schema_name
-        with schema_context('public'):
-            try:
-                tenant = Tenant.objects.get(schema_name=current_schema)
-            except Tenant.DoesNotExist:
-                raise ValueError("Tenant not found")  # DRF will convert to 500 unless you handle
-
-            if tenant.no_users <= 0:
-                # raise DRF validation error for a clean 400
-                from rest_framework.exceptions import ValidationError
-                raise ValidationError({"error": "Number of users exceeded"})
-            user_role = serializer.validated_data.get("role")
-            if user_role not in ["Manager", "Seller"]:  # Manager و Seller دائمًا مسموح لهم
-                role_map = {
-                    "kitchen": "kitchen",
-                    "Delivery": "Delivery"
-                }
-                module_key = role_map.get(user_role)
-                if module_key and not tenant.modules_enabled.get(module_key, False):
-                    raise ValidationError({
-                        "role": f"Tenant does not allow adding users with role '{user_role}'."
-                    })
-            tenant.no_users -= 1
-            tenant.save(update_fields=["no_users"])
-
+        tenant = take_user_slot(connection.schema_name)
+        role = serializer.validated_data.get("role")
+        if role in ("kitchen", "Delivery") and not tenant.modules_enabled.get(role, False):
+            raise ValidationError(
+                {"role": f"Tenant does not allow adding users with role '{role}'."}
+            )
         serializer.save()
 
     def get_permissions(self):
@@ -261,27 +246,25 @@ class TenantUserDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIVi
     queryset = TenantUser.objects.all()
     serializer_class = serializers.TenantUserSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
-    def perform_destroy(self, serializer):
-        current_schema = connection.schema_name
-        with schema_context('public'):
-            try:
-                tenant = Tenant.objects.get(schema_name=current_schema)
-            except Tenant.DoesNotExist:
-                raise ValueError("Tenant not found")  # DRF will convert to 500 unless you handle
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        free_user_slot(connection.schema_name)
+        instance.delete()
 
-            # when deleting, free up a slot
-            tenant.no_users += 1
-            tenant.save(update_fields=["no_users"])
+    def perform_update(self, serializer):
+        user = self.request.user
+        if user.role != "Manager" and (
+            serializer.instance.pk != user.pk
+            or {"role", "is_active"} & set(serializer.validated_data)
+        ):
+            raise PermissionDenied("Only a Manager can change other users, roles or access.")
+        serializer.save()
 
-        serializer.delete()  # <-- not save(), call delete to actually delete the object
     def get_permissions(self):
-        if self.request.method in {"GET", "PATCH", "PUT"}:
-            return [IsAuthenticated(), TenantModulePermission()]
+        if self.request.method == "DELETE":
+            return [IsAuthenticated(), IsManager()]
         return super().get_permissions()
-    
 
-  
-    
 #-------------------------------------(create , list branches)-------------------------------------------------------------------
     
 class BranchCreateListView(generics.ListCreateAPIView):

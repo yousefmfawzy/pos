@@ -122,3 +122,26 @@ class SeedDemoCommandTests(TransactionTestCase):
             self.assertEqual(
                 Product.objects.get(english_name="Widget").current_stock, 1
             )
+
+    @override_settings(DEBUG=True)
+    def test_refuses_a_demo_user_with_another_role(self):
+        currency = self.setup_public_tenant()
+        self.addCleanup(self.drop_demo_tenant)
+        demo = Tenant(
+            schema_name="demo",
+            arabic_name="Demo shop",
+            english_name="Demo shop",
+            subdomain="demo",
+            Currency=currency,
+            on_trial=False,
+            is_active=True,
+        )
+        demo.save(verbosity=0)
+        with tenant_context(demo):
+            TenantUser.objects.create(
+                username="manager", email="manager@demo.localhost", role="Seller"
+            )
+        with patch.dict(os.environ, SAFE_DEMO_ENV):
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", stdout=io.StringIO())
+        self.assertFalse(Domain.objects.filter(domain="demo.localhost").exists())

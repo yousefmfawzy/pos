@@ -18,6 +18,10 @@ from tenantusers.models import TenantUser
 from django.contrib.auth.hashers import check_password
 from tenants.models import Tenant
 from django.contrib.auth.hashers import make_password
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
+from sales.records import PROTECTED_RECORD_ERROR
+from tenantusers.quota import free_user_slot, take_user_slot
 
 # ----------------
 # Create your views here.
@@ -34,6 +38,7 @@ def get_tokens_for_user(user):
 #-------------------(login)-------------------------------------------------
 
 @api_view(["POST"])
+@permission_classes([permissions.AllowAny])
 def Saaslogin(request):
     email = request.data.get("email")
     password = request.data.get("password")
@@ -186,19 +191,19 @@ def delete_account(request):
 @api_view(["GET", "PUT"])
 def update_profile(request):
     if request.method == "GET":
-        serializer = serializers.SaasSerializer(
+        serializer = serializers.OwnProfileSerializer(
             request.user, context={"request": request}
         )
 
         return Response(serializer.data, status=status.HTTP_200_OK)
     elif request.method == "PUT":
         count = 0
-        existing_data = serializers.SaasSerializer(
+        existing_data = serializers.OwnProfileSerializer(
             request.user, context={"request": request}).data
         y = existing_data.values()
         y = list(y)
 
-        serializer = serializers.SaasSerializer(
+        serializer = serializers.OwnProfileSerializer(
             request.user, data=request.data, context={"request": request})
         if serializer.is_valid():
             serializer.save()
@@ -223,39 +228,32 @@ def update_profile(request):
 
 
 class CreateTenantUserFromSaaS(APIView):
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
     def post(self, request, *args, **kwargs):
-        schema_name = request.data.get("schema") 
+        schema_name = request.data.get("schema")
         if not schema_name:
             return Response({"error": "schema is required"}, status=400)
+        missing = [f for f in ("username", "email", "password") if not request.data.get(f)]
+        if missing:
+            return Response({"error": f"Missing fields: {', '.join(missing)}"}, status=400)
 
         try:
-            with schema_context(schema_name):
-                # Get the tenant instance
-                tenant = Tenant.objects.get(schema_name=schema_name)
-
-                if tenant.no_users > 0:
-                    # Decrement allowed user count
-                    tenant.no_users -= 1
-                    tenant.save(update_fields=["no_users"])
-
-                    # Create user first, then set password properly
-                    user = TenantUser.objects.create(
-                        username=request.data["username"],
-                        email=request.data["email"],
-                        role=request.data.get("role", "user"),
-                        is_active=True,
-                    )
-                    # Use set_password() which is the proper Django way for AbstractBaseUser
-                    user.set_password(request.data["password"])
-                    user.save()
-                    
-                    return Response({"status": "created", "id": user.id}, status=201)
-                else: 
-                    return Response({"error": "number of users is exceeded"}, status=400)
-
-        except Exception as e:
-            return Response({"error": str(e)}, status=500)
-        
+            with schema_context(schema_name), transaction.atomic():
+                take_user_slot(schema_name)
+                user = TenantUser(
+                    username=request.data["username"],
+                    email=request.data["email"],
+                    role=request.data.get("role", "user"),
+                    is_active=True,
+                )
+                user.set_password(request.data["password"])
+                user.save()
+        except Tenant.DoesNotExist:
+            return Response({"error": "Tenant not found"}, status=404)
+        except IntegrityError:
+            return Response({"error": "This username or email is already used"}, status=400)
+        return Response({"status": "created", "id": user.id}, status=201)
 
 
 @api_view(["GET"])
@@ -328,7 +326,12 @@ def delete_manager(request, user_id):
         except TenantUser.DoesNotExist:
             return Response({"error": "Manager not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        user.delete()
+        try:
+            with transaction.atomic():
+                free_user_slot(schema_name)
+                user.delete()
+        except ProtectedError:
+            return Response({"detail": PROTECTED_RECORD_ERROR}, status=status.HTTP_409_CONFLICT)
         return Response({"message": "Manager deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
 
 

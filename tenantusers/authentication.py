@@ -25,9 +25,13 @@ class TenantJWTAuthentication(JWTAuthentication):
             raise InvalidToken("Token was not issued for this tenant")
 
         try:
-            return TenantUser.objects.get(**{self.user_id_field: user_id})
+            user = TenantUser.objects.get(**{self.user_id_field: user_id})
         except TenantUser.DoesNotExist:
             raise InvalidToken("user_not_found")
+        # A disabled user loses access at once, not when the token ends.
+        if not user.is_active:
+            raise InvalidToken("user_inactive")
+        return user
         
 
 User = get_user_model()

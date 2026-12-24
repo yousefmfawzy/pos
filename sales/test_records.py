@@ -17,11 +17,13 @@ from sales.models import (
     Product,
     PurchaseOrder,
     PurchaseOrderItem,
+    Returns_of_supplier,
     Supplier,
+    SupplierReturn,
     Voucher,
 )
 from sales.serializers import ProductSerializer
-from sales.tests import TenantAPITestCase, make_supplier
+from sales.tests import TenantAPITestCase, make_purchase_item, make_supplier
 from tenants.models import Tenant
 from tenantusers.models import TenantUser
 
@@ -116,6 +118,8 @@ class RecordProtectionTests(TenantAPITestCase):
                 "items": [{"product_id": self.product.id, "quantity": 1}],
             },
             {"status": "cancelled", "discount": "1.00"},
+            {"status": "cancelled", "customer": None},
+            {"status": "cancelled", "seller": self.manager.id},
         ):
             with self.subTest(payload=payload):
                 response = self.patch_json(
@@ -127,9 +131,7 @@ class RecordProtectionTests(TenantAPITestCase):
                 self.assertEqual(
                     response.json(),
                     {
-                        "status": [
-                            "Cancel the order without other changes to its items or discount."
-                        ]
+                        "status": ["Cancel the order without other changes."]
                     },
                 )
         order.refresh_from_db()
@@ -689,3 +691,121 @@ class RecordProtectionTests(TenantAPITestCase):
         self.assertEqual(zero_create.status_code, 400)
         self.assertIn("amount", zero_create.json())
         self.assertEqual(Voucher.objects.count(), 1)
+
+    def test_voucher_type_change_drops_the_details_of_the_old_type(self):
+        voucher = Voucher.objects.create(
+            voucher_number="V-3",
+            voucher_type="Supplier",
+            date="2026-01-01",
+            amount="10.00",
+            supplier=make_supplier("oldtype"),
+        )
+        for payload, expected in (
+            (
+                {"voucher_type": "Expense", "category": "Rent", "recipient": "Owner"},
+                (None, "Rent", "Owner"),
+            ),
+            (
+                {"voucher_type": "Supplier", "supplier": voucher.supplier_id},
+                (voucher.supplier_id, None, None),
+            ),
+        ):
+            with self.subTest(payload=payload):
+                response = self.patch_json(
+                    f"/seller/vouchers/{voucher.id}/", payload, **self.auth_header(self.manager)
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                voucher.refresh_from_db()
+                self.assertEqual(
+                    (voucher.supplier_id, voucher.category, voucher.recipient), expected
+                )
+
+    def test_purchases_and_invoices_with_returns_are_kept(self):
+        supplier = make_supplier("returned")
+        by_line = make_purchase_item(supplier, quantity=5)
+        by_order = make_purchase_item(supplier, quantity=5)
+        invoice = Invoice.objects.create(supplier=supplier, due_date="2026-12-31")
+        Returns_of_supplier.objects.create(
+            supplier=supplier,
+            purchase_item=by_line,
+            invoice=invoice,
+            quantity=1,
+            return_reason="damaged",
+        )
+        SupplierReturn.objects.create(order=by_order.purchase_order, product=by_order, quantity=1)
+
+        for path in (
+            f"/seller/purchasess/{by_line.purchase_order_id}/",
+            f"/seller/purchasess/{by_order.purchase_order_id}/",
+            f"/seller/supinvoices/{invoice.id}/",
+        ):
+            with self.subTest(path=path):
+                response = self.client.delete(path, **self.auth_header(self.manager))
+                self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Returns_of_supplier.objects.count(), 1)
+        self.assertEqual(SupplierReturn.objects.count(), 1)
+
+        unused = make_purchase_item(supplier, quantity=1).purchase_order
+        response = self.client.delete(
+            f"/seller/purchasess/{unused.id}/", **self.auth_header(self.manager)
+        )
+        self.assertEqual(response.status_code, 204)
+
+    def test_product_of_a_full_customer_return_is_kept(self):
+        order = self.create_order(quantity=1)
+        returned = self.post_json(
+            "/customer/returns/",
+            {
+                "order_id": order.id,
+                "product_id": self.product.id,
+                "quantity": 1,
+                "return_reason": "damaged",
+            },
+            **self.auth_header(self.manager),
+        )
+        self.assertEqual(returned.status_code, 201, returned.content)
+        self.assertFalse(OrderItem.objects.filter(product=self.product).exists())
+
+        response = self.client.delete(
+            f"/seller/products/{self.product.id}/", **self.auth_header(self.manager)
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Returns_of_customer.objects.get().product_id, self.product.id)
+
+    def test_order_edit_needs_product_and_quantity_on_every_line(self):
+        order = self.create_order(quantity=2)
+        for line, field in (
+            ({"product_id": self.product.id}, "quantity"),
+            ({"quantity": 1}, "product_id"),
+        ):
+            with self.subTest(missing=field):
+                response = self.patch_json(
+                    f"/seller/orders/{order.id}/",
+                    {"items": [line]},
+                    **self.auth_header(self.manager),
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json(), {"items": [{field: ["This field is required."]}]}
+                )
+        self.assertStock(8)
+
+    def test_tax_of_an_invoice_with_unknown_prices_cannot_change(self):
+        # Like an invoice from before line prices were stored: charged 10, the product is 20 now.
+        invoice = CustomerInvoice.objects.create(
+            customer_name="Old", customer_phone="1", tax="0", subtotal="10.00", total="10.00"
+        )
+        CustomerInvoiceItem.objects.create(
+            invoice=invoice, product=self.product, quantity=1, unit_price="20.00"
+        )
+        path = f"/customer/invoices/{invoice.id}/"
+        refused = self.patch_json(path, {"tax": "10.00"}, **self.auth_header(self.manager))
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("tax", refused.json())
+
+        same_tax = self.patch_json(
+            path, {"tax": "0.00", "customer_name": "New"}, **self.auth_header(self.manager)
+        )
+        self.assertEqual(same_tax.status_code, 200, same_tax.content)
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.customer_name, invoice.total), ("New", Decimal("10.00")))

@@ -273,8 +273,8 @@ class InvoiceItem(models.Model):
     
 class Returns_of_supplier (models.Model):
     supplier = models.ForeignKey(Supplier,on_delete=models.PROTECT)
-    purchase_item = models.ForeignKey(PurchaseOrderItem,on_delete = models.CASCADE)
-    invoice = models.ForeignKey(Invoice,on_delete = models.CASCADE,blank = True, null = True)
+    purchase_item = models.ForeignKey(PurchaseOrderItem,on_delete = models.PROTECT)
+    invoice = models.ForeignKey(Invoice,on_delete = models.PROTECT,blank = True, null = True)
     return_date = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=[('Pending', 'Pending'), ('Approved', 'Approved'), ('Rejected', 'Rejected')], default='Pending')
     refund_method = models.CharField(max_length=100, choices=[('Cash', 'Cash'), ('Bank Transfer', 'Bank Transfer'), ('Check', 'Check')], default='Cash')
@@ -324,8 +324,8 @@ class Voucher(models.Model):
         return f"{self.voucher_type} Voucher {self.voucher_number} - {self.amount}"
 
 class SupplierReturn (models.Model):
-    order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE)
-    product = models.ForeignKey(PurchaseOrderItem, on_delete=models.CASCADE)
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT)
+    product = models.ForeignKey(PurchaseOrderItem, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField()
     return_date = models.DateTimeField(auto_now_add=True)
     reason = models.TextField(blank=True, null=True)

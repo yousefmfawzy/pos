@@ -62,7 +62,7 @@ class Returns_of_customer (models.Model):
     customer = models.ForeignKey(Customer,on_delete=models.PROTECT, null=True, blank=True)
     order_item = models.ForeignKey(OrderItem, on_delete=models.SET_NULL, null=True, blank=True)
     order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")
-    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, null=True, blank=True, related_name="customer_returns")
     quantity = models.IntegerField()
     return_reason = models.CharField(max_length=255)
     description = models.TextField(blank =True)

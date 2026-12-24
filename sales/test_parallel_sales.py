@@ -16,6 +16,7 @@ from sales.tests import make_purchase_item, make_supplier
 from tenants.models import Domain, Tenant
 from tenantusers.models import TenantUser
 from tenantusers.tokens import tenant_refresh_token
+from tenantusers.views import TenantUsercreatelistView
 
 WAIT_SECONDS = 10
 
@@ -133,6 +134,37 @@ class ParallelSalesTests(TransactionTestCase):
             self.assertEqual(Returns_of_supplier.objects.count(), 1)
             item.refresh_from_db()
             self.assertEqual(item.quantity, 1)
+
+    def test_only_one_of_two_parallel_users_gets_the_last_slot(self):
+        with tenant_context(self.tenant):
+            manager = TenantUser.objects.create(
+                username="manager", email="manager@example.com", role="Manager"
+            )
+            self.token = tenant_refresh_token(manager, self.tenant.schema_name).access_token
+        Tenant.objects.filter(pk=self.tenant.pk).update(no_users=1)
+
+        both_validated = Barrier(2, timeout=WAIT_SECONDS)
+        perform_create = TenantUsercreatelistView.perform_create
+
+        def create_together(view, serializer):
+            # Different users, so that only the quota can refuse one of them.
+            name = f"new{both_validated.wait()}"
+            serializer.validated_data.update(username=name, email=f"{name}@example.com")
+            return perform_create(view, serializer)
+
+        with patch.object(TenantUsercreatelistView, "perform_create", create_together):
+            refused = self.post_twice(
+                "/tenuser/tenantusers/",
+                {
+                    "username": "new",
+                    "email": "new@example.com",
+                    "role": "Seller",
+                    "password": "pw-12345",
+                },
+            )
+
+        self.assertEqual(refused, {"error": "Number of users exceeded"})
+        self.assertEqual(Tenant.objects.get(pk=self.tenant.pk).no_users, 0)
 
     def test_product_edit_keeps_stock_after_a_parallel_sale(self):
         real_update = ProductSerializer.update

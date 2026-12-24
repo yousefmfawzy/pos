@@ -181,7 +181,7 @@ class PurchaseOrderListCreateView(generics.ListCreateAPIView):
             return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
     
-class PurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
+class PurchaseDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = PurchaseOrder.objects.all()
     serializer_class = serializers.PurchaseOrderSerializer
@@ -204,7 +204,7 @@ class InvoiceListCreateView(generics.ListCreateAPIView):
             return [IsAuthenticated(), IsSellerOrManager()]
         return super().get_permissions()
 
-class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
+class InvoiceDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Invoice.objects.all()
     serializer_class = serializers.InvoiceSerializer

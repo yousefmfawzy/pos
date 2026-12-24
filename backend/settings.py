@@ -119,7 +119,9 @@ INSTALLED_APPS = list(SHARED_APPS + TENANT_APPS)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "custom_auth.authentication.SaasJWTAuthentication",
-    )
+    ),
+    # Closed unless a view says otherwise, so a forgotten permission cannot open an endpoint.
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
 }
 
 

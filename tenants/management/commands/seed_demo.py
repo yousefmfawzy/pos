@@ -89,11 +89,6 @@ class Command(BaseCommand):
                 )
                 tenant.save(verbosity=0)
 
-            Domain.objects.get_or_create(
-                domain=DEMO_DOMAIN,
-                defaults={"tenant": tenant, "is_primary": False},
-            )
-
         with tenant_context(tenant):
             manager = TenantUser.objects.filter(email=DEMO_EMAIL).first()
             if manager is None:
@@ -109,6 +104,8 @@ class Command(BaseCommand):
                 )
                 manager.set_password(DEMO_PASSWORD)
                 manager.save()
+            elif manager.role != "Manager":
+                raise CommandError(f"'{DEMO_EMAIL}' exists but is not a Manager.")
 
             Product.objects.get_or_create(
                 english_name=DEMO_PRODUCT_NAME,
@@ -119,6 +116,13 @@ class Command(BaseCommand):
                     "min_stock": 0,
                     "unit_size": Decimal("1.00"),
                 },
+            )
+
+        # Last, so a refused run does not leave the shop reachable.
+        with schema_context(public_schema):
+            Domain.objects.get_or_create(
+                domain=DEMO_DOMAIN,
+                defaults={"tenant": tenant, "is_primary": False},
             )
 
         self.stdout.write(f"Shop address: http://{DEMO_DOMAIN}:8000")

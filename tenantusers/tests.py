@@ -48,6 +48,11 @@ class TenantBoundTokenTests(TenantAPITestCase):
         response = self.client.get(self.path, **self.auth_header(self.manager))
         self.assertEqual(response.status_code, 200)
 
+    def test_token_of_a_disabled_user_is_rejected(self):
+        header = self.auth_header(self.manager)
+        TenantUser.objects.filter(pk=self.manager.pk).update(is_active=False)
+        self.assertEqual(self.client.get(self.path, **header).status_code, 401)
+
     def test_login_issues_tokens_bound_to_this_tenant(self):
         from rest_framework_simplejwt.tokens import AccessToken
 
@@ -119,3 +124,37 @@ class LoginLoggingTests(TenantAPITestCase):
                 self.assertNotIn(password, logged)
                 self.assertNotIn(hash_prefix, logged)
 
+
+class TenantUserEditTests(TenantAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.seller = self.make_user("seller", "Seller")
+
+    def send(self, method, user, payload, actor):
+        return getattr(self.client, method)(
+            f"/tenuser/tenantusers/{user.id}/",
+            data=payload,
+            content_type="application/json",
+            **self.auth_header(actor),
+        )
+
+    def test_seller_cannot_raise_a_role_or_touch_other_users(self):
+        for method, user, payload in (
+            ("patch", self.seller, {"role": "Manager"}),
+            ("patch", self.manager, {"password": "taken-over"}),
+            ("delete", self.manager, {}),
+        ):
+            with self.subTest(method=method, payload=payload):
+                response = self.send(method, user, payload, self.seller)
+                self.assertEqual(response.status_code, 403)
+        self.seller.refresh_from_db()
+        self.assertEqual(self.seller.role, "Seller")
+        self.assertTrue(TenantUser.objects.filter(pk=self.manager.pk).exists())
+
+    def test_seller_edits_own_name_and_manager_edits_roles(self):
+        own = self.send("patch", self.seller, {"username": "renamed"}, self.seller)
+        self.assertEqual(own.status_code, 200, own.content)
+        role = self.send("patch", self.seller, {"role": "Manager"}, self.manager)
+        self.assertEqual(role.status_code, 200, role.content)
+        self.seller.refresh_from_db()
+        self.assertEqual((self.seller.username, self.seller.role), ("renamed", "Manager"))

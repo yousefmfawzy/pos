@@ -175,7 +175,7 @@ class DominListCreateView(generics.ListCreateAPIView):
 
     queryset = Domain.objects.all()
     serializer_class = serializers.DomainSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsSaaSAdmin]
 
 
 
@@ -186,6 +186,7 @@ class CreateClientFromSaaS(APIView):
     """
     Create a client inside a tenant schema (from SaaS admin).
     """
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
 
     def post(self, request, *args, **kwargs):
         schema_name = request.data.get("schema")

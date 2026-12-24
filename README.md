@@ -39,7 +39,8 @@ Good places to start reading:
 - Products (categories, subcategories, units, barcodes, stock levels, suppliers)
 - Sales orders with stock checks, receipts, payment methods, vouchers. Orders cannot be deleted:
   cancelling one returns its stock and keeps the record.
-- Products, customers, sellers and suppliers that are used in records cannot be deleted
+- Products, customers, sellers, suppliers, purchases and supplier invoices that other records use
+  cannot be deleted
 - Purchasing: suppliers, purchase orders, supplier invoices with totals calculated by the server
 - Returns: supplier and customer return APIs. A customer return restocks the product, recalculates the
   order, and keeps the order and its invoices. A posted return is fixed: only its reason can be edited.

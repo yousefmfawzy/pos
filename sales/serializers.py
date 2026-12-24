@@ -306,6 +306,17 @@ class OrderItemSerializer(serializers.ModelSerializer):
         read_only_fields = ["unit_price"]
         extra_kwargs = {"quantity": {"required": True, "min_value": 1}}
 
+    def validate(self, attrs):
+        # A PATCH of the order skips the required check of its lines too, but it replaces them.
+        missing = {
+            name: ["This field is required."]
+            for name, source in (("product_id", "product"), ("quantity", "quantity"))
+            if source not in attrs
+        }
+        if missing:
+            raise serializers.ValidationError(missing)
+        return attrs
+
 
 def lock_products(product_ids):
     """Lock the product rows and return them by id with their current stock.
@@ -358,9 +369,9 @@ class OrderSerializer(serializers.ModelSerializer):
 
         new_status = validated_data.get("status")
         if new_status is not None and Order.is_cancelled_status(new_status):
-            if items_data is not None or "discount" in validated_data:
+            if items_data is not None or set(validated_data) != {"status"}:
                 raise serializers.ValidationError(
-                    {"status": ["Cancel the order without other changes to its items or discount."]}
+                    {"status": ["Cancel the order without other changes."]}
                 )
             old_items = list(instance.items.all())
             products = lock_products({item.product_id for item in old_items})
@@ -368,9 +379,7 @@ class OrderSerializer(serializers.ModelSerializer):
                 product = products[old_item.product_id]
                 product.current_stock += old_item.quantity
                 product.save(update_fields=["current_stock"])
-            validated_data["status"] = Order.CANCELLED_STATUS
-            for attr, value in validated_data.items():
-                setattr(instance, attr, value)
+            instance.status = Order.CANCELLED_STATUS
             instance.save()
             return instance
 
@@ -572,6 +581,13 @@ class VoucherSerializer(serializers.ModelSerializer):
             return getattr(self.instance, field, None)
 
         v_type = value("voucher_type")
+
+        # A voucher that changes its type does not keep the details of the old type.
+        if self.instance is not None and v_type != self.instance.voucher_type:
+            if v_type == "Supplier":
+                data.update(category=None, recipient=None)
+            else:
+                data["supplier"] = None
 
         if v_type == "Supplier" and not value("supplier"):
             raise serializers.ValidationError("Supplier is required for Supplier Payment Voucher.")

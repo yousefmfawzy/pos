@@ -281,7 +281,7 @@ class Command(BaseCommand):
                 call_command('collectstatic', '--noinput', verbosity=1)
                 self.stdout.write(self.style.SUCCESS('✓ Static files collected'))
             except Exception as e:
-                self.stdout.write(self.style.WARNING(f'⚠ Static files collection warning: {e}'))
+                raise CommandError(f'Static files collection failed: {e}') from e
         else:
             self.stdout.write(self.style.WARNING('⚠ Skipping static files collection'))
 
