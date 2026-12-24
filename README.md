@@ -20,6 +20,8 @@ Good places to start reading:
 - [tenantusers/authentication.py](tenantusers/authentication.py): JWTs that only work in the tenant
   that issued them
 - [sales/tests.py](sales/tests.py): regression tests for stock, returns, permissions and reports
+- [sales/test_records.py](sales/test_records.py): tests for cancelled orders, records that
+  cannot be deleted, and invoice totals
 
 ## What it does
 
@@ -33,11 +35,14 @@ Good places to start reading:
 **Tenant APIs (one schema per tenant)**
 - Tenant users with roles `Manager`, `Seller`, `kitchen`, `Delivery`, and branches
 - Products (categories, subcategories, units, barcodes, stock levels, suppliers)
-- Sales orders with stock checks, receipts, payment methods, vouchers
-- Purchasing: suppliers, purchase orders, supplier invoices
+- Sales orders with stock checks, receipts, payment methods, vouchers. Orders cannot be deleted:
+  cancelling one returns its stock and keeps the record.
+- Products, customers, sellers and suppliers that are used in records cannot be deleted
+- Purchasing: suppliers, purchase orders, supplier invoices with totals calculated by the server
 - Returns: supplier and customer return APIs. A customer return restocks the product, recalculates the
   order, and keeps the order and its invoices. A posted return is fixed: only its reason can be edited.
-- Customers, customer invoices and returns; manager-defined categories
+- Customers, customer invoices with totals calculated by the server, customer returns; manager-defined
+  categories
 
 A separate React admin dashboard (not in this repository) uses the SaaS admin and tenant
 management endpoints.

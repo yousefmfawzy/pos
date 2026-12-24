@@ -1,7 +1,7 @@
 """Two requests for the last item at the same moment, on two real database connections."""
 from concurrent.futures import ThreadPoolExecutor
 import json
-from threading import Barrier
+from threading import Barrier, Event
 from unittest.mock import patch
 
 from django.conf import settings
@@ -11,7 +11,7 @@ from django_tenants.test.client import TenantClient
 from django_tenants.utils import tenant_context
 
 from sales.models import Order, OrderItem, Product, Returns_of_supplier
-from sales.serializers import ReturnSerializer, lock_products
+from sales.serializers import ProductSerializer, ReturnSerializer, lock_products
 from sales.tests import make_purchase_item, make_supplier
 from tenants.models import Domain, Tenant
 from tenantusers.models import TenantUser
@@ -133,3 +133,65 @@ class ParallelSalesTests(TransactionTestCase):
             self.assertEqual(Returns_of_supplier.objects.count(), 1)
             item.refresh_from_db()
             self.assertEqual(item.quantity, 1)
+
+    def test_product_edit_keeps_stock_after_a_parallel_sale(self):
+        real_update = ProductSerializer.update
+        edit_loaded = Event()
+        sale_done = Event()
+
+        def update_after_sale(serializer, instance, validated_data):
+            edit_loaded.set()
+            if not sale_done.wait(timeout=WAIT_SECONDS):
+                raise RuntimeError("Parallel sale did not finish in time.")
+            return real_update(serializer, instance, validated_data)
+
+        def edit_product():
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET lock_timeout = '{WAIT_SECONDS}s'")
+                return TenantClient(self.tenant).patch(
+                    f"/seller/products/{self.product.id}/",
+                    data=json.dumps({"description": "updated"}),
+                    content_type="application/json",
+                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
+                )
+            finally:
+                edit_loaded.set()
+                connection.close()
+
+        def sell_last_item():
+            try:
+                if not edit_loaded.wait(timeout=WAIT_SECONDS):
+                    raise RuntimeError("Parallel product edit did not start in time.")
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET lock_timeout = '{WAIT_SECONDS}s'")
+                return TenantClient(self.tenant).post(
+                    "/seller/orders/",
+                    data=json.dumps(
+                        {
+                            "seller": self.seller.id,
+                            "status": "pending",
+                            "items": [{"product_id": self.product.id, "quantity": 1}],
+                        }
+                    ),
+                    content_type="application/json",
+                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
+                )
+            finally:
+                sale_done.set()
+                connection.close()
+
+        with patch.object(ProductSerializer, "update", update_after_sale):
+            with ThreadPoolExecutor(max_workers=2) as threads:
+                edit_future = threads.submit(edit_product)
+                sale_future = threads.submit(sell_last_item)
+                edit_response = edit_future.result(timeout=3 * WAIT_SECONDS)
+                sale_response = sale_future.result(timeout=3 * WAIT_SECONDS)
+
+        self.assertEqual(sale_response.status_code, 201)
+        self.assertEqual(edit_response.status_code, 200)
+        with tenant_context(self.tenant):
+            self.product.refresh_from_db()
+            self.assertEqual(self.product.description, "updated")
+            self.assertEqual(self.product.current_stock, 0)
+            self.assertTrue(self.product.suspended)

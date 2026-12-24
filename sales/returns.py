@@ -43,6 +43,8 @@ def take_customer_return(order_id, product_id, quantity):
     with transaction.atomic():
         # Lock order, lines, then product in a fixed order so parallel returns cannot clash.
         order = Order.objects.select_for_update().get(pk=order_id)
+        if order.is_cancelled:
+            raise ReturnRefused("This order is cancelled.")
         order_item = pick_return_line(
             OrderItem.objects.select_for_update()
             .filter(order=order, product_id=product_id)

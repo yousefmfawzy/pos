@@ -7,7 +7,8 @@ from sales.returns import (
     pick_return_line,
     take_customer_return,
 )
-from sales.serializers import ProductSerializer
+from sales.records import NoItemsOnUpdateMixin, check_and_set_invoice_totals
+from sales.serializers import MAX_ORDER_AMOUNT, ProductSerializer
 from sales.models import Product
 from sales.models import Order, OrderItem
 
@@ -29,22 +30,39 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InvoiceItem
-        fields = ["id", "product", "product_id", "quantity"]
+        fields = ["id", "product", "product_id", "quantity", "unit_price"]
+        read_only_fields = ["unit_price"]
+        extra_kwargs = {"quantity": {"required": True, "min_value": 1}}
 
 
-class InvoiceSerializer(serializers.ModelSerializer):
+class InvoiceSerializer(NoItemsOnUpdateMixin, serializers.ModelSerializer):
     items = InvoiceItemSerializer(many=True)
 
     class Meta:
         model = Invoice
         fields = ["id", "customer_name","customer_phone" ,"issue_date","due_date", "items","subtotal", "tax", "total", "notes", "payment_method", "status"]
+        read_only_fields = ["subtotal", "total"]
+        extra_kwargs = {"tax": {"min_value": 0}}
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
         invoice = Invoice.objects.create(**validated_data)
         for item_data in items_data:
             InvoiceItem.objects.create(invoice=invoice, **item_data)
+        check_and_set_invoice_totals(invoice, MAX_ORDER_AMOUNT)
         return invoice
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        validated_data.pop("items", None)
+        instance = Invoice.objects.select_for_update().get(pk=instance.pk)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if "tax" in validated_data:
+            check_and_set_invoice_totals(instance, MAX_ORDER_AMOUNT)
+        return instance
     
 
 

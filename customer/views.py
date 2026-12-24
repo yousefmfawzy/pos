@@ -11,6 +11,7 @@ from tenantusers.authentication import TenantJWTAuthentication
 from rest_framework import viewsets
 # from sales.serializers import OrderSerializer,OrderItemSerializer
 from sales.models import Order
+from sales.records import KeepRecordsMixin
 from sales.serializers import PRODUCT_RELATIONS
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -30,7 +31,7 @@ class customerCreateListView(generics.ListCreateAPIView):
             return [IsAuthenticated(), TenantModulePermission()]
         return super().get_permissions()
 
-class customerDetailView(generics.RetrieveUpdateDestroyAPIView):
+class customerDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Customer.objects.all()
     serializer_class = serializers.customerSerializers

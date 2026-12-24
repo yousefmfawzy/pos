@@ -18,7 +18,7 @@ class Customer (models.Model):
 
     
 class Invoice (models.Model):
-    order = models.ForeignKey(Order,on_delete=models.CASCADE,blank = True, null = True)
+    order = models.ForeignKey(Order,on_delete=models.PROTECT,blank = True, null = True)
     issue_date = models.DateField(auto_now_add=True)
     due_date = models.DateField(auto_now_add=True)
     customer_name = models.CharField(max_length=255)
@@ -38,27 +38,28 @@ class Invoice (models.Model):
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
 
 
-    def calculate_totals(self):
-        subtotal = sum(item.quantity * item.unit_price for item in self.items.all())
-        total = subtotal + (subtotal * (self.tax / 100))
-        self.subtotal = subtotal
-        self.total = total
-        self.save()
-
     def __str__ (self):
         return f'{self.customer_name} {self.issue_date} {self.due_date}'
 
 class InvoiceItem(models.Model):
     invoice = models.ForeignKey(Invoice, related_name="items", on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField(default=1)
+    unit_price = models.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Product price when the invoice was created"
+    )
+
+    def save(self, *args, **kwargs):
+        if self.unit_price is None:
+            self.unit_price = self.product.price
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.product.english_name} x {self.quantity}"
     
     
 class Returns_of_customer (models.Model):
-    customer = models.ForeignKey(Customer,on_delete=models.CASCADE, null=True, blank=True)
+    customer = models.ForeignKey(Customer,on_delete=models.PROTECT, null=True, blank=True)
     order_item = models.ForeignKey(OrderItem, on_delete=models.SET_NULL, null=True, blank=True)
     order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="customer_returns")

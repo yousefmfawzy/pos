@@ -20,6 +20,7 @@ from .models import (
 )
 from tenants.models import MeasureUnit
 from manager.models import TenantCategory, TenantSubcategory
+from .records import NoItemsOnUpdateMixin, check_and_set_invoice_totals
 from .returns import ReasonOnlyOnUpdateMixin, pick_return_line
 
 
@@ -42,6 +43,17 @@ class SupplierDetailSerializer(serializers.ModelSerializer):
 
 # Foreign keys that ProductSerializer reads for every product.
 PRODUCT_RELATIONS = ("category", "subcategory", "unit_type", "Supplier")
+
+
+def apply_stock_status(values, current_stock, min_stock):
+    """Set status and suspended from stock levels."""
+    if current_stock is not None and min_stock is not None:
+        if current_stock < min_stock:
+            values['status'] = 'Low Stock'
+        else:
+            values['status'] = 'In Stock'
+        if current_stock <= 0:
+            values['suspended'] = True
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -208,19 +220,24 @@ class ProductSerializer(serializers.ModelSerializer):
                     )
                 })
         
-        # Stock validation
-        current_stock = attrs.get('current_stock', getattr(self.instance, 'current_stock', None))
-        min_stock = attrs.get('min_stock', getattr(self.instance, 'min_stock', None))
-
-        if current_stock is not None and min_stock is not None:
-            if current_stock < min_stock:
-                attrs['status'] = 'Low Stock'
-            else:
-                attrs['status'] = 'In Stock'
-            if current_stock <= 0:
-                attrs['suspended'] = True
+        # Stock validation on creation; updates apply it against the locked row.
+        if self.instance is None:
+            apply_stock_status(attrs, attrs.get('current_stock'), attrs.get('min_stock'))
 
         return attrs
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        instance = Product.objects.select_for_update().get(pk=instance.pk)
+        current_stock = validated_data.get('current_stock', instance.current_stock)
+        min_stock = validated_data.get('min_stock', instance.min_stock)
+        apply_stock_status(validated_data, current_stock, min_stock)
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if validated_data:
+            instance.save(update_fields=list(validated_data))
+        return instance
      
 
 
@@ -287,6 +304,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
         model = OrderItem
         fields = ["id", "product_id", "quantity", "unit_price"]
         read_only_fields = ["unit_price"]
+        extra_kwargs = {"quantity": {"required": True, "min_value": 1}}
 
 
 def lock_products(product_ids):
@@ -312,6 +330,11 @@ class OrderSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "date", "total_amount", "subtotal"]
         extra_kwargs = {"discount": {"min_value": 0}}
 
+    def validate_status(self, value):
+        if self.instance is None and Order.is_cancelled_status(value):
+            raise serializers.ValidationError("A new order cannot be created as cancelled.")
+        return value
+
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
@@ -327,6 +350,29 @@ class OrderSerializer(serializers.ModelSerializer):
         # Two edits of one order must not both return its old items to stock. The locked row is
         # used from here on, because a return may have changed the totals since it was loaded.
         instance = Order.objects.select_for_update().get(pk=instance.pk)
+
+        if instance.is_cancelled:
+            raise serializers.ValidationError(
+                {"status": ["A cancelled order cannot be changed."]}
+            )
+
+        new_status = validated_data.get("status")
+        if new_status is not None and Order.is_cancelled_status(new_status):
+            if items_data is not None or "discount" in validated_data:
+                raise serializers.ValidationError(
+                    {"status": ["Cancel the order without other changes to its items or discount."]}
+                )
+            old_items = list(instance.items.all())
+            products = lock_products({item.product_id for item in old_items})
+            for old_item in old_items:
+                product = products[old_item.product_id]
+                product.current_stock += old_item.quantity
+                product.save(update_fields=["current_stock"])
+            validated_data["status"] = Order.CANCELLED_STATUS
+            for attr, value in validated_data.items():
+                setattr(instance, attr, value)
+            instance.save()
+            return instance
 
         # Update order main fields
         for attr, value in validated_data.items():
@@ -397,33 +443,32 @@ class PurchaseOrderItemSerializer(serializers.ModelSerializer):
         model = PurchaseOrderItem
         fields = ['id', 'item_name', 'quantity', 'unit_price', 'subtotal']
         read_only_fields = ['subtotal']
+        extra_kwargs = {
+            'quantity': {'required': True, 'min_value': 1},
+            'unit_price': {'min_value': 0},
+        }
 
 
-class PurchaseOrderSerializer(serializers.ModelSerializer):
+class PurchaseOrderSerializer(NoItemsOnUpdateMixin, serializers.ModelSerializer):
     items = PurchaseOrderItemSerializer(many=True)
 
     class Meta:
         model = PurchaseOrder
         fields = ['id', 'supplier', 'expected_delivery', 'status', 'notes', 'items']
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop('items')
         purchase_order = PurchaseOrder.objects.create(**validated_data)
 
-        total = 0
         for item in items_data:
-            subtotal = item['quantity'] * item['unit_price']
-            order_item = PurchaseOrderItem.objects.create(
+            PurchaseOrderItem.objects.create(
                 purchase_order=purchase_order,
                 item_name=item['item_name'],
                 quantity=item['quantity'],
                 unit_price=item['unit_price'],
-                subtotal=subtotal
+                subtotal=item['quantity'] * item['unit_price']
             )
-            total += subtotal
-
-        purchase_order.total_amount = total
-        purchase_order.save()
         return purchase_order
     
 
@@ -431,6 +476,10 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = InvoiceItem
         fields = ['id', 'item_name', 'quantity', 'unit_price', 'subtotal']
+        extra_kwargs = {
+            'quantity': {'required': True, 'min_value': 1},
+            'unit_price': {'min_value': 0},
+        }
 
     subtotal = serializers.SerializerMethodField()
 
@@ -438,7 +487,7 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
         return obj.subtotal()
 
 
-class InvoiceSerializer(serializers.ModelSerializer):
+class InvoiceSerializer(NoItemsOnUpdateMixin, serializers.ModelSerializer):
     items = InvoiceItemSerializer(many=True)
 
     class Meta:
@@ -450,7 +499,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
             'items'
         ]
         read_only_fields = ['subtotal', 'total']
+        extra_kwargs = {'tax': {'min_value': 0}}
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop('items')
         invoice = Invoice.objects.create(**validated_data)
@@ -458,8 +509,19 @@ class InvoiceSerializer(serializers.ModelSerializer):
         for item_data in items_data:
             InvoiceItem.objects.create(invoice=invoice, **item_data)
 
-        invoice.calculate_totals()
+        check_and_set_invoice_totals(invoice, MAX_ORDER_AMOUNT)
         return invoice
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        validated_data.pop('items', None)
+        instance = Invoice.objects.select_for_update().get(pk=instance.pk)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if 'tax' in validated_data:
+            check_and_set_invoice_totals(instance, MAX_ORDER_AMOUNT)
+        return instance
     
 
 class ReturnSerializer(ReasonOnlyOnUpdateMixin, serializers.ModelSerializer):
@@ -498,13 +560,23 @@ class VoucherSerializer(serializers.ModelSerializer):
         model = Voucher
         fields = "__all__"
 
-    def validate(self, data):
-        v_type = data.get("voucher_type")
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Ensure this value is greater than 0.")
+        return value
 
-        if v_type == "Supplier" and not data.get("supplier"):
+    def validate(self, data):
+        def value(field):
+            if field in data:
+                return data[field]
+            return getattr(self.instance, field, None)
+
+        v_type = value("voucher_type")
+
+        if v_type == "Supplier" and not value("supplier"):
             raise serializers.ValidationError("Supplier is required for Supplier Payment Voucher.")
         
-        if v_type == "Expense" and (not data.get("category") or not data.get("recipient")):
+        if v_type == "Expense" and (not value("category") or not value("recipient")):
             raise serializers.ValidationError("Category and Recipient are required for Expense Voucher.")
 
         return data

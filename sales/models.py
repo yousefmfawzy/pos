@@ -103,7 +103,7 @@ class Product(models.Model):
         help_text="Measurement unit for this product"
     )
     status = models.CharField(max_length=255,default='In Stock')
-    Supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE,blank=True,null=True)
+    Supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL,blank=True,null=True)
     suspended =  models.BooleanField(blank= True, null = True,default= False)
 
 
@@ -113,8 +113,12 @@ class Product(models.Model):
 
 
 class Order (models.Model):
-    customer = models.ForeignKey("customer.Customer", on_delete=models.CASCADE,null = True)
-    seller = models.ForeignKey(TenantUser, on_delete=models.CASCADE)
+    CANCELLED_STATUS = "cancelled"
+    CANCELLED_STATUS_VALUES = ("cancelled", "canceled")
+    CANCELLED_Q = models.Q(status__iregex=r"^\s*cancell?ed\s*$")
+
+    customer = models.ForeignKey("customer.Customer", on_delete=models.PROTECT,null = True)
+    seller = models.ForeignKey(TenantUser, on_delete=models.PROTECT)
 
     status = models.CharField(max_length=250)
     payment_type = models.ForeignKey(
@@ -132,6 +136,14 @@ class Order (models.Model):
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank = True, null = True)
     kitchen_notes = models.TextField(blank=True, null=True)
     general_notes = models.TextField(blank=True, null=True)
+    @staticmethod
+    def is_cancelled_status(value):
+        return isinstance(value, str) and value.strip().lower() in Order.CANCELLED_STATUS_VALUES
+
+    @property
+    def is_cancelled(self):
+        return self.is_cancelled_status(self.status)
+
     def items_subtotal(self):
         return sum((item.quantity * item.unit_price for item in self.items.all()), Decimal("0"))
 
@@ -150,7 +162,7 @@ class Order (models.Model):
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField(default=1)
     unit_price = models.DecimalField(
         max_digits=10, decimal_places=2, help_text="Product price at the time of the sale"
@@ -222,9 +234,9 @@ class Invoice(models.Model):
 
     
 
-    supplier = models.ForeignKey("Supplier", on_delete=models.CASCADE, related_name="invoices")
+    supplier = models.ForeignKey("Supplier", on_delete=models.PROTECT, related_name="invoices")
     order_id = models.CharField(max_length=100, blank=True, null=True)
-    issue_date = models.DateField(default=timezone.now)
+    issue_date = models.DateField(default=timezone.localdate)
     due_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
     payment_method = models.ForeignKey(
@@ -243,13 +255,6 @@ class Invoice(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def calculate_totals(self):
-        subtotal = sum(item.quantity * item.unit_price for item in self.items.all())
-        total = subtotal + (subtotal * (self.tax / 100))
-        self.subtotal = subtotal
-        self.total = total
-        self.save()
-
     def __str__(self):
         return f"Invoice #{self.id} - {self.supplier.supplier_name}"
 
@@ -267,7 +272,7 @@ class InvoiceItem(models.Model):
         return f"{self.item_name} ({self.quantity}x)"
     
 class Returns_of_supplier (models.Model):
-    supplier = models.ForeignKey(Supplier,on_delete=models.CASCADE)
+    supplier = models.ForeignKey(Supplier,on_delete=models.PROTECT)
     purchase_item = models.ForeignKey(PurchaseOrderItem,on_delete = models.CASCADE)
     invoice = models.ForeignKey(Invoice,on_delete = models.CASCADE,blank = True, null = True)
     return_date = models.DateTimeField(auto_now_add=True)
@@ -303,7 +308,7 @@ class Voucher(models.Model):
         help_text="Payment method used for this voucher"
     )
     # Supplier voucher
-    supplier = models.ForeignKey("Supplier", on_delete=models.CASCADE, null=True, blank=True)
+    supplier = models.ForeignKey("Supplier", on_delete=models.PROTECT, null=True, blank=True)
 
     # Expense voucher
     category = models.CharField(max_length=50, null=True, blank=True)
@@ -331,8 +336,8 @@ class SupplierReturn (models.Model):
     
 
 class CustomerReturn (models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    order = models.ForeignKey(Order, on_delete=models.PROTECT)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField()
     return_date = models.DateTimeField(auto_now_add=True)
     reason = models.TextField(blank=True, null=True)

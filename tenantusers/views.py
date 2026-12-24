@@ -23,6 +23,7 @@ from datetime import timedelta
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken as JWTRefreshToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from sales.records import KeepRecordsMixin
 from .tokens import tenant_refresh_token, token_matches_current_schema
 
 
@@ -270,7 +271,7 @@ class TenantUsercreatelistView(generics.ListCreateAPIView):
         return [IsAuthenticated(), IsManager()]
 #-------------------------------------(update , delete users)-------------------------------------------------------------------
     
-class TenantUserDetailView(generics.RetrieveUpdateDestroyAPIView):
+class TenantUserDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = TenantUser.objects.all()
     serializer_class = serializers.TenantUserSerializer

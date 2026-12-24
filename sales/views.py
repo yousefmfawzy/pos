@@ -15,6 +15,7 @@ from django.db import connection
 from django_tenants.utils import schema_context
 from rest_framework.views import APIView
 from .models import OrderItem, Product, SupplierReturn, CustomerReturn, Order, PaymentMethod
+from .records import KeepRecordsMixin
 from .returns import ReturnRefused, take_customer_return
 from .serializers import SupplierReturnSerializer
 from datetime import date
@@ -47,7 +48,7 @@ class ProductCreateListView(generics.ListCreateAPIView):
         serializer.save()
     
 #--------------------------------------(product details)----------------------------------------
-class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ProductDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     serializer_class = serializers.ProductSerializer
     permission_classes = [IsAuthenticated, TenantModulePermission]
@@ -109,7 +110,7 @@ class orderCreateListView(generics.ListCreateAPIView):
         return super().get_permissions()
 
 #---------------------------------------------------------------------------------------
-class orderDetailView(generics.RetrieveUpdateDestroyAPIView):
+class orderDetailView(generics.RetrieveUpdateAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Order.objects.all()
     serializer_class = serializers.OrderSerializer
@@ -155,7 +156,7 @@ class SupplierListCreateView(generics.ListCreateAPIView):
             return [IsAuthenticated(),IsSellerOrManager()]
         return super().get_permissions()
     
-class supplierDetailView(generics.RetrieveUpdateDestroyAPIView):
+class supplierDetailView(KeepRecordsMixin, generics.RetrieveUpdateDestroyAPIView):
     authentication_classes = [TenantJWTAuthentication]
     queryset = Supplier.objects.all()
     serializer_class = serializers.SupplierSerializer
@@ -533,14 +534,12 @@ class SalesSummaryReportView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        orders = Order.objects.all()
-        order_items = OrderItem.objects.all()
+        orders = Order.objects.exclude(Order.CANCELLED_Q)
         if date_from is not None:
             orders = orders.filter(date__date__gte=date_from)
-            order_items = order_items.filter(order__date__date__gte=date_from)
         if date_to is not None:
             orders = orders.filter(date__date__lte=date_to)
-            order_items = order_items.filter(order__date__date__lte=date_to)
+        order_items = OrderItem.objects.filter(order__in=orders)
 
         order_summary = orders.aggregate(
             orders_count=Count("id"),
