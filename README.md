@@ -22,6 +22,8 @@ Good places to start reading:
 - [sales/tests.py](sales/tests.py): regression tests for stock, returns, permissions and reports
 - [sales/test_records.py](sales/test_records.py): tests for cancelled orders, records that
   cannot be deleted, and invoice totals
+- [demo/walkthrough.py](demo/walkthrough.py): demo script that sells stock, rejects overselling,
+  cancels the sale, and checks the report
 
 ## What it does
 
@@ -46,6 +48,38 @@ Good places to start reading:
 
 A separate React admin dashboard (not in this repository) uses the SaaS admin and tenant
 management endpoints.
+
+## Try it
+
+Copy `.env.example` to `.env`, then start PostgreSQL and the web service:
+
+```bash
+docker compose up --build
+```
+
+In a second terminal, create the demo shop and run the walkthrough:
+
+```bash
+docker compose exec -T web python manage.py seed_demo
+docker compose exec -T web python demo/walkthrough.py
+```
+
+```text
+POST /tenuser/login/  200  role Manager
+GET /seller/products/Widget/  200  stock 3
+GET /tenuser/tenantusers/  200  manager id 1
+GET /seller/reports/summary/  200  orders 0, revenue 0.00
+POST /seller/orders/  201  total 20.00 (the request said 0.01)
+POST /seller/orders/  400  Not enough stock for Widget
+GET /seller/products/Widget/  200  stock 1
+GET /seller/reports/summary/  200  orders 1, revenue 20.00
+PATCH /seller/orders/1/  200  status cancelled
+GET /seller/products/Widget/  200  stock 3
+GET /seller/reports/summary/  200  orders 0, revenue 0.00
+PATCH /seller/orders/1/  400  A cancelled order cannot be changed.
+```
+
+GitHub Actions runs the same steps on every push to `main`.
 
 ## Stack
 
@@ -121,8 +155,7 @@ pip install -r requirements.txt
 
 2. Copy `.env.example` to `.env.local` and set `SECRET_KEY` and the `DB_*` values for a local
    database. Leave `HOSTINGER_API_KEY` and `CLOUDFLARE_API_TOKEN` empty so no DNS records are
-   created. If you want the sample tenant below, also add `ymy.localhost` to `ALLOWED_HOSTS`.
-   `ENVIRONMENT=development` (the default) loads `.env.local`.
+   created. `ENVIRONMENT=development` (the default) loads `.env.local`.
 
 3. Create the database and run the setup command (shared and tenant migrations, default
    currencies, the public tenant, localhost domains, collectstatic):
@@ -132,21 +165,18 @@ createdb pos                    # use the name you set in DB_NAME
 python manage.py setup_project
 ```
 
-4. Optional sample data: `python setup_tenant.py` creates a tenant `ymy`, a SaaS admin and two
-   tenant users with development-only passwords. Tenant APIs are chosen by the `Host` header, so
-   give the tenant a local domain:
+4. Optional demo data: create the `demo` shop (`demo.localhost`), a manager user and one product:
 
 ```bash
-python manage.py shell -c "from tenants.models import Tenant, Domain; Domain.objects.get_or_create(domain='ymy.localhost', tenant=Tenant.objects.get(schema_name='ymy'), defaults={'is_primary': False})"
+python manage.py seed_demo
 ```
 
-5. Start the server, then in a second terminal call the health endpoint for the public schema and
-   for the sample tenant:
+5. Start the server, then in a second terminal call the health endpoint and run the walkthrough:
 
 ```bash
 python manage.py runserver
 curl http://127.0.0.1:8000/api/health/
-curl -H "Host: ymy.localhost" http://127.0.0.1:8000/api/health/
+python demo/walkthrough.py
 ```
 
 The old DigitalOcean App Platform spec ([Documents/deployment-history/app.yaml](Documents/deployment-history/app.yaml))
@@ -168,12 +198,12 @@ are kept in `Documents/deployment-history/` for reference only.
 ## Tests
 
 ```bash
-python manage.py test app sales tenantusers customer
+python manage.py test
 ```
 
 GitHub Actions runs this suite on PostgreSQL 17 for every push to `main`. The `sales`,
-`customer` and `tenantusers` tests create a test tenant, so they need PostgreSQL
-and a database user that can create databases. Coverage is limited; see
+`customer`, `tenantusers` and `tenants` tests create a test tenant, so they need PostgreSQL
+and a database user that can create databases. Known limits are in
 [Documents/KNOWN_ISSUES.md](Documents/KNOWN_ISSUES.md).
 
 ## More

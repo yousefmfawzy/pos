@@ -1,4 +1,7 @@
 """Regression tests for tenant user creation. Need PostgreSQL (django-tenants)."""
+import io
+import logging
+
 from sales.tests import TenantAPITestCase
 from tenantusers.models import TenantUser
 
@@ -75,4 +78,44 @@ class SaasTokenTests(TenantAPITestCase):
         access = tenant_refresh_token(self.manager, self.tenant.schema_name).access_token
         with self.assertRaises(InvalidToken):
             SaasJWTAuthentication().get_user(access)
+
+
+class LoginLoggingTests(TenantAPITestCase):
+    path = "/tenuser/login/"
+
+    def capture_root_logs(self):
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setLevel(logging.DEBUG)
+        root = logging.getLogger()
+        previous_level = root.level
+        root.setLevel(logging.DEBUG)
+        root.addHandler(handler)
+        return stream, root, handler, previous_level
+
+    def test_login_does_not_log_password_or_hash(self):
+        password = "pw-secret-login-test"
+        self.manager.set_password(password)
+        self.manager.save(update_fields=["password"])
+        hash_prefix = self.manager.password[:10]
+
+        for label, attempt, expected_status in (
+            ("success", password, 200),
+            ("failure", "pw-wrong-login-test", 401),
+        ):
+            with self.subTest(login=label):
+                stream, root, handler, previous_level = self.capture_root_logs()
+                try:
+                    response = self.post_json(
+                        self.path, {"email": self.manager.email, "password": attempt}
+                    )
+                finally:
+                    root.removeHandler(handler)
+                    root.setLevel(previous_level)
+
+                self.assertEqual(response.status_code, expected_status)
+                logged = stream.getvalue()
+                self.assertNotIn(attempt, logged)
+                self.assertNotIn(password, logged)
+                self.assertNotIn(hash_prefix, logged)
 

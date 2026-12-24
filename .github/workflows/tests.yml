@@ -41,4 +41,19 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test app sales tenantusers customer
+      - run: python manage.py test
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up --build --detach
+      - run: curl --fail --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/api/health/
+      - run: docker compose exec -T web python manage.py seed_demo
+      - run: docker compose exec -T web python manage.py seed_demo
+      - run: docker compose exec -T web python demo/walkthrough.py
+      - run: docker compose exec -T web python demo/walkthrough.py
+      - if: failure()
+        run: docker compose logs

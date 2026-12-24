@@ -88,14 +88,6 @@ def _tenant_expiry_state(tenant):
 def login(request):
     email = request.data.get("email")
     password = request.data.get("password")
-    
-    # Add debug logging
-    import logging
-    from django.db import connection
-    logger = logging.getLogger(__name__)
-    logger.info(f"Login attempt for email: {email}")
-    logger.info(f"Current schema: {connection.schema_name}")
-    logger.info(f"Tenant: {getattr(request, 'tenant', None)}")
 
     if not email or not password:
         return Response({"detail": "Email and password required", "code": "BAD_REQUEST"},
@@ -103,12 +95,7 @@ def login(request):
 
     try:
         user = TenantUser.objects.get(email=email)
-        logger.info(f"User found: {user.email}, ID: {user.id}")
-        # Log password hash info (first 20 chars for security)
-        logger.info(f"Stored password hash prefix: {user.password[:20] if user.password else 'None'}")
-        logger.info(f"Password is hashed: {user.password.startswith(('pbkdf2_', 'argon2$', 'bcrypt$', 'scrypt$')) if user.password else False}")
     except TenantUser.DoesNotExist:
-        logger.warning(f"User not found for email: {email} in schema: {connection.schema_name}")
         return Response({"detail": "Invalid credentials", "code": "INVALID_CREDENTIALS"},
                         status=status.HTTP_401_UNAUTHORIZED)
 
@@ -141,9 +128,7 @@ def login(request):
 
     # PASSWORD CHECK
     password_check_result = check_password(password, user.password)
-    logger.info(f"Password check result: {password_check_result}")
     if not password_check_result:
-        logger.warning(f"Password check failed for user: {user.email}")
         return Response({"detail": "Invalid credentials", "code": "INVALID_CREDENTIALS"},
                         status=status.HTTP_401_UNAUTHORIZED)
 

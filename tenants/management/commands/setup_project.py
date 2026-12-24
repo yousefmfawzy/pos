@@ -1,5 +1,5 @@
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 from django_tenants.utils import schema_context
 from tenants.models import Tenant, Domain, Currency
@@ -134,8 +134,7 @@ class Command(BaseCommand):
                 cursor.execute("SELECT 1")
             self.stdout.write(self.style.SUCCESS('✓ Database connection OK'))
         except Exception as e:
-            self.stdout.write(self.style.ERROR(f'✗ Database connection failed: {e}'))
-            return
+            raise CommandError(f'Database connection failed: {e}') from e
 
         # Step 2: Run shared migrations
         if not options['skip_migrations']:
@@ -144,8 +143,7 @@ class Command(BaseCommand):
                 call_command('migrate_schemas', '--shared', verbosity=1)
                 self.stdout.write(self.style.SUCCESS('✓ Shared migrations completed'))
             except Exception as e:
-                self.stdout.write(self.style.ERROR(f'✗ Shared migrations failed: {e}'))
-                return
+                raise CommandError(f'Shared migrations failed: {e}') from e
 
             # Step 3: Run tenant migrations
             self.stdout.write(self.style.SUCCESS('\n📊 Running tenant migrations...'))
@@ -153,8 +151,7 @@ class Command(BaseCommand):
                 call_command('migrate_schemas', verbosity=1)
                 self.stdout.write(self.style.SUCCESS('✓ Tenant migrations completed'))
             except Exception as e:
-                self.stdout.write(self.style.ERROR(f'✗ Tenant migrations failed: {e}'))
-                return
+                raise CommandError(f'Tenant migrations failed: {e}') from e
         else:
             self.stdout.write(self.style.WARNING('⚠ Skipping migrations'))
 
@@ -163,13 +160,11 @@ class Command(BaseCommand):
         with schema_context('public'):
             # Ensure Currency table exists
             if not self.ensure_currency_table():
-                self.stdout.write(self.style.ERROR('✗ Failed to create Currency table. Aborting.'))
-                return
+                raise CommandError('Failed to create Currency table. Aborting.')
             
             # Ensure currency_id column exists in Tenant table
             if not self.ensure_currency_id_column():
-                self.stdout.write(self.style.ERROR('✗ Failed to create currency_id column. Aborting.'))
-                return
+                raise CommandError('Failed to create currency_id column. Aborting.')
 
         # Step 5: Ensure default currencies exist
         self.stdout.write(self.style.SUCCESS('\n💰 Setting up default currencies...'))
@@ -194,14 +189,14 @@ class Command(BaseCommand):
                         self.stdout.write(self.style.SUCCESS(f'  ✓ Currency exists: {currency.code}'))
             except ProgrammingError as e:
                 if 'does not exist' in str(e):
-                    self.stdout.write(self.style.ERROR(f'✗ Currency table still does not exist: {e}'))
-                    self.stdout.write(self.style.ERROR('✗ Please check your database migrations.'))
-                    return
+                    raise CommandError(
+                        f'Currency table still does not exist: {e}\n'
+                        'Please check your database migrations.'
+                    ) from e
                 else:
                     raise
             except Exception as e:
-                self.stdout.write(self.style.ERROR(f'✗ Failed to set up currencies: {e}'))
-                return
+                raise CommandError(f'Failed to set up currencies: {e}') from e
 
         # Step 6: Set up public tenant
         if not options['skip_public_tenant']:
@@ -209,15 +204,15 @@ class Command(BaseCommand):
             with schema_context('public'):
                 # Ensure currency_id column exists before querying Tenant
                 if not self.ensure_currency_id_column():
-                    self.stdout.write(self.style.ERROR('✗ currency_id column is missing. Cannot create public tenant.'))
-                    return
+                    raise CommandError('currency_id column is missing. Cannot create public tenant.')
                 
                 # Get USD currency
                 try:
                     usd_currency = Currency.objects.get(code='USD')
-                except Currency.DoesNotExist:
-                    self.stdout.write(self.style.ERROR('✗ USD currency not found. Please ensure currencies are set up first.'))
-                    return
+                except Currency.DoesNotExist as e:
+                    raise CommandError(
+                        'USD currency not found. Please ensure currencies are set up first.'
+                    ) from e
 
                 # Create or get public tenant
                 try:
@@ -247,14 +242,14 @@ class Command(BaseCommand):
                             self.stdout.write(self.style.SUCCESS('  ✓ Public tenant already exists'))
                 except ProgrammingError as e:
                     if 'does not exist' in str(e):
-                        self.stdout.write(self.style.ERROR(f'✗ Database schema issue: {e}'))
-                        self.stdout.write(self.style.ERROR('✗ Please ensure migrations are properly applied.'))
-                        return
+                        raise CommandError(
+                            f'Database schema issue: {e}\n'
+                            'Please ensure migrations are properly applied.'
+                        ) from e
                     else:
                         raise
                 except Exception as e:
-                    self.stdout.write(self.style.ERROR(f'✗ Failed to set up public tenant: {e}'))
-                    return
+                    raise CommandError(f'Failed to set up public tenant: {e}') from e
 
                 # Create localhost domains (only in development)
                 environment = os.environ.get('ENVIRONMENT', 'development').lower()
